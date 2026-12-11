@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>J64-OS v1.0 — Consola Creativa Jeik64studios</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 pb-20">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-extrabold text-xs shrink-0">
+          J64
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-sm tracking-tight text-white truncate">J64-OS v1.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">OFICIAL</span>
+          </div>
+          <p id="headerSubtitle" class="text-[11px] text-zinc-400 truncate">Jeik64studios · Modo Local</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnConnections" type="button" aria-label="Conexiones Google y APIs" class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-bold text-zinc-300 flex items-center justify-center transition">⚙️</button>
+        <button id="btnTabHelp" type="button" aria-label="Ayuda de esta pantalla" class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-bold text-zinc-300 flex items-center justify-center transition">?</button>
+        <button id="btnSyncNow" type="button" class="relative px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full bg-amber-400" id="syncDot"></span>
+          <span id="syncBtnLabel">Al día</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="appMain" class="flex-1 w-full max-w-2xl mx-auto px-4 py-4 space-y-4">
+  </main>
+
+  <!-- Bottom Navigation (Mobile-First 1-Hand) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur border-t border-zinc-800/90">
+    <div id="bottomNav" class="max-w-2xl mx-auto grid grid-cols-6 h-16 px-1">
+      <button type="button" data-tab="hoy" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+        <span class="text-base leading-none">🏠</span>
+        <span>Hoy</span>
+      </button>
+      <button type="button" data-tab="consola" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+        <span class="text-base leading-none">🎛️</span>
+        <span>Consola</span>
+      </button>
+      <button type="button" data-tab="captura" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+        <span class="text-base leading-none">✍️</span>
+        <span>Paso 3</span>
+      </button>
+      <button type="button" data-tab="expedientes" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+        <span class="text-base leading-none">📁</span>
+        <span>Obras</span>
+      </button>
+      <button type="button" data-tab="reglas" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+        <span class="text-base leading-none">🛡️</span>
+        <span>Reglas</span>
+      </button>
+      <button type="button" data-tab="bitacora" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
+        <span class="text-base leading-none">📜</span>
+        <span>Bitácora</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Reusable Modal -->
+  <div id="modalOverlay" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div id="modalBox" class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-2xl space-y-4">
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shadow-lg"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'j64_os_v1_state';
+      const API_CFG_KEY = 'j64_os_api_cfg';
+      const GOOGLE_CLIENT_ID = '785702466169-nos7b57feenon0e3lkjl283t34n556q9.apps.googleusercontent.com';
+      const MASTER_SHEET_ID = '1fNXs7mTZ-I8A8W7FhqQd-dTyAMEHHwLyE42ShtkBlxM';
+      const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file';
+      let googleAccessToken = null;
+      let tokenClient = null;
+
+      function loadApiCfg() {
+        try {
+          const raw = localStorage.getItem(API_CFG_KEY);
+          return raw ? JSON.parse(raw) : { provider: 'openrouter', apiKey: '', model: 'x-ai/grok-3-mini' };
+        } catch (e) {
+          return { provider: 'openrouter', apiKey: '', model: 'x-ai/grok-3-mini' };
+        }
+      }
+      function saveApiCfg(cfg) {
+        try { localStorage.setItem(API_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+      }
+
+      const FLUJO_A = [
+        { code: 'A1', name: 'Encuadre', mode: 'Solo', desc: 'Fijar expediente, leer Ficha de Estado y objetivo único de sesión.' },
+        { code: 'A2', name: 'Cimientos', mode: 'Conjunto', desc: 'Definir tesis central, arco emocional y arquitectura de bloques.', substeps: ['2A: Tesis / conflicto central estable', '2B: Arco emocional provisional', '2C: Arquitectura provisional de bloques'] },
+        { code: 'A3', name: 'Captura en Bruto', mode: 'Solo', desc: 'Vaciar ideas, versos e imágenes propias sin filtro técnico (ERR-008).' },
+        { code: 'A4', name: 'Profundidad Lírica', mode: 'Conjunto', desc: 'Espacio activo, imágenes concretas, coherencia metafórica y subtexto.' },
+        { code: 'A5', name: 'Cirugía Verbal', mode: 'Solo', desc: 'Eliminar muletillas y verbos comodín sin amputar ritmo.' },
+        { code: 'A6', name: 'Ritmo y Voz Alta', mode: 'Conjunto', desc: 'Alternancia de frases, acentos al pulso (BPM) y lectura en voz alta.' },
+        { code: 'A7', name: 'Rimas y Remates', mode: 'Solo', desc: 'Afilar terminaciones y cierres sin sacrificar sentido ni ritmo.' },
+        { code: 'A8', name: 'Producción Suno v6', mode: 'Conjunto', desc: 'Guion limpio, prompt <5,000 caracteres con prioridad vocal al inicio (ERR-002).' },
+        { code: 'A9', name: 'Auditoría de Audio', mode: 'Solo', desc: 'Escucha humana real y dictamen técnico (DESCARTADA, BASE, MÁSTER).' },
+        { code: 'A10', name: 'Cierre y Trazabilidad', mode: 'Conjunto', desc: 'Actualizar versión vigente, archivar historial y registrar evento EVT-XXXX.' }
+      ];
+
+      const FLUJO_B = [
+        { code: 'C1', name: 'Localizar Versión', mode: 'Solo', desc: 'Ubicar versión vigente y clasificar alcance (L1, L2 o L3).' },
+        { code: 'C2', name: 'Diagnóstico', mode: 'Conjunto', desc: 'Evaluar falla, impacto en tesis y elementos que quedan protegidos.' },
+        { code: 'C3', name: 'Borrador Bruto', mode: 'Solo', desc: 'Escribir propuesta de cambio sin mezclar ajustes finos.' },
+        { code: 'C4', name: 'Coherencia y Reglas', mode: 'Conjunto', desc: 'Validar contra metáforas, subtexto y Base Anti-Errores (ERR-004).' },
+        { code: 'C5', name: 'Cirugía Puntual', mode: 'Solo', desc: 'Depurar el cambio específico manteniendo naturalidad.' },
+        { code: 'C6', name: 'Prueba Rítmica', mode: 'Conjunto', desc: 'Probar encaje prosódico y técnico en contexto real.' },
+        { code: 'C7', name: 'Ajuste Fino', mode: 'Solo', desc: 'Pulir remates o parámetros específicos.' },
+        { code: 'C8', name: 'Aplicar en Doc', mode: 'Conjunto', desc: 'Asentar el cambio en el expediente oficial y verificar.' },
+        { code: 'C9', name: 'Auditoría Regresión', mode: 'Solo', desc: 'Comparar antes vs. después confirmando que no se rompió nada protegido.' },
+        { code: 'C10', name: 'Cierre y Rollback', mode: 'Conjunto', desc: 'Actualizar versión, conservar historial y registrar EVT-XXXX.' }
+      ];
+
+      const ROUTE_MAP = {
+        L1: ['C1', 'C5', 'C8', 'C9', 'C10'],
+        L2: ['C1', 'C2', 'C4', 'C5', 'C6', 'C8', 'C9', 'C10'],
+        L3: null
+      };
+
+      const DEFAULT_STATE = {
+        activeTab: 'hoy',
+        activeExpedienteId: 'J64-007A',
+        consoleFlujo: 'A',
+        consoleNivel: 'L3',
+        substepsDone: {},
+        expedientes: [
+          {
+            id: 'J64-007A',
+            titulo: 'Ironía de tu nombre (Luz) [Hermana A - Confesional]',
+            album: 'ALB-01',
+            estado: 'ACTIVO',
+            parent_id: 'J64-007',
+            rev: 4,
+            flujo: 'A',
+            paso_codigo: 'A5',
+            version_codigo: 'V0.2-BIF',
+            tesis: 'Ironía de LIR-021: quien fue luz y encendió el corazón hoy es la causa de la oscuridad (86 BPM, Acto III).',
+            protegidos: 'ERR-001 a ERR-006 + Omisión del nombre propio y arranque con "Luz" físico.',
+            captura_a3: 'Luz que entra por la ventana del cuarto, pero no alcanza para aclarar lo que dejaste en sombra.',
+            suno_prompt: 'Spanish male vocals, intimate baritone-tenor in verses shifting to raw emotional chest belt in choruses, Dark Alternative Rock Ballad, 86 BPM, 4/4, D minor, clean electric guitar arpeggios, abrupt 2-beat dead stop before choruses',
+            versiones: ['V0.1-INIT', 'V0.2-BIF'],
+            ultimo_evt: 'EVT-0015'
+          },
+          {
+            id: 'J64-007B',
+            titulo: 'Canción Hermana B (Cruda, Burlona e Irónica)',
+            album: 'ALB-01',
+            estado: 'ACTIVO',
+            parent_id: 'J64-007',
+            rev: 2,
+            flujo: 'A',
+            paso_codigo: 'A3',
+            version_codigo: 'V0.1-INIT',
+            tesis: 'Contradicción de quien presume claridad y deja oscuridad, narrada con filo crudo, burlón, irónico y elegante.',
+            protegidos: 'ERR-001 a ERR-008 (ERR-006 físico puro + ERR-008 captura en bruto obligatoria).',
+            captura_a3: '',
+            suno_prompt: '',
+            versiones: ['V0.1-INIT'],
+            ultimo_evt: 'EVT-0016'
+          },
+          {
+            id: 'J64-001',
+            titulo: 'El que me engañó fui yo',
+            album: 'ALB-01',
+            estado: 'ACTIVO',
+            parent_id: '',
+            rev: 6,
+            flujo: 'A',
+            paso_codigo: 'A8',
+            version_codigo: 'V2.0',
+            tesis: 'Autoengaño consciente: aceptar que nadie obligó a cerrar los ojos.',
+            protegidos: 'Letra Maestra V2 aprobada + Portada Oficial V2.',
+            captura_a3: 'Base consolidada en V2.0.',
+            suno_prompt: 'Spanish male baritone-tenor vocals, Melodic Pop-Punk, 128 BPM, 4/4, crisp palm-muted guitars, explosive chorus',
+            versiones: ['V1.0', 'V2.0'],
+            ultimo_evt: 'EVT-0003'
+          },
+          {
+            id: 'J64-003',
+            titulo: 'Sigo sosteniendo ese momento',
+            album: 'ALB-01',
+            estado: 'ACTIVO',
+            parent_id: '',
+            rev: 3,
+            flujo: 'A',
+            paso_codigo: 'A8',
+            version_codigo: 'V1.0-MAES',
+            tesis: 'Sostener emocionalmente un instante que ya se quebró.',
+            protegidos: 'Letra limpia y guion Suno v6.',
+            captura_a3: 'Base consolidada en V1.0-MAES.',
+            suno_prompt: 'Spanish male vocals, Alternative Rock, 118 BPM, 4/4',
+            versiones: ['V1.0-MAES'],
+            ultimo_evt: 'EVT-0003'
+          },
+          {
+            id: 'J64-002',
+            titulo: 'El gran patán',
+            album: 'ALB-01',
+            estado: 'PAUSA',
+            parent_id: '',
+            rev: 5,
+            flujo: 'B',
+            paso_codigo: 'C10',
+            version_codigo: 'V1.0-MAES',
+            tesis: 'Crítica cruda y autocrítica de actitud destructiva en relación.',
+            protegidos: 'Borrador base en carpeta ALB-01.',
+            captura_a3: 'Simulación completada en EVT-0007.',
+            suno_prompt: '',
+            versiones: ['V1.0-MAES', 'V1.2-SIM'],
+            ultimo_evt: 'EVT-0007'
+          },
+          {
+            id: 'J64-007',
+            titulo: 'Ironía de tu nombre (Luz) [Expediente Padre]',
+            album: 'ALB-01',
+            estado: 'BIFURCADO',
+            parent_id: '',
+            rev: 3,
+            flujo: 'A',
+            paso_codigo: 'A4',
+            version_codigo: 'V0.1-PADRE',
+            tesis: 'Expediente padre bifurcado hacia J64-007A y J64-007B.',
+            protegidos: 'Trazabilidad histórica intacta (Cero borrado).',
+            captura_a3: '',
+            suno_prompt: '',
+            versiones: ['V0.1-PADRE'],
+            ultimo_evt: 'EVT-0013'
+          }
+        ],
+        reglas: [
+          { id: 'ERR-001', alcance_tipo: 'ALBUM', alcance_id: 'ALB-01', estado: 'ACTIVA', vigente_desde: '2026-11-30', sustituye_a: '', texto: 'Lenguaje crudo, directo, cotidiano y adulto con imágenes concretas; cero clichés juveniles.' },
+          { id: 'ERR-002', alcance_tipo: 'GLOBAL', alcance_id: 'ALL', estado: 'ACTIVA', vigente_desde: '2026-11-30', sustituye_a: '', texto: 'Prompt modular <5,000 caracteres con jerarquía vocal al inicio y separadores -----.' },
+          { id: 'ERR-003', alcance_tipo: 'ALBUM', alcance_id: 'ALB-01', estado: 'ACTIVA', vigente_desde: '2026-11-30', sustituye_a: '', texto: 'Evitar interjecciones melodramáticas repetitivas en coros; priorizar afirmaciones secas en primera persona.' },
+          { id: 'ERR-004', alcance_tipo: 'GLOBAL', alcance_id: 'ALL', estado: 'ACTIVA', vigente_desde: '2026-11-30', sustituye_a: '', texto: 'Toda sugerencia traída de otra IA pasa por C4 (tesis y reglas) y C9 (regresión) antes de integrarse.' },
+          { id: 'ERR-005', alcance_tipo: 'GLOBAL', alcance_id: 'ALL', estado: 'ACTIVA', vigente_desde: '2026-11-30', sustituye_a: '', texto: 'Variación silábica solo en estrofas narrativas; en coros manda la simetría rítmica y el pulso.' },
+          { id: 'ERR-006', alcance_tipo: 'OBRA', alcance_id: 'J64-007A', estado: 'ACTIVA', vigente_desde: '2026-12-01', sustituye_a: '', texto: 'Cortar antes de decir su nombre y abrir la siguiente sección con "Luz..." 100% como fenómeno físico de iluminar.' },
+          { id: 'ERR-007', alcance_tipo: 'GLOBAL', alcance_id: 'ALL', estado: 'ACTIVA', vigente_desde: '2026-12-01', sustituye_a: '', texto: 'Ubicar expediente activo, paso actual y reglas al arrancar cada turno, con guardado automático.' },
+          { id: 'ERR-008', alcance_tipo: 'GLOBAL', alcance_id: 'ALL', estado: 'ACTIVA', vigente_desde: '2026-12-02', sustituye_a: '', texto: 'En Paso 3 (A3) no se pide borrador ni estructura hasta que el creador capture líneas propias.' }
+        ],
+        eventos: [
+          { op_id: 'evt-seed-0016', ts: '2026-12-02T19:10:00-06:00', expediente_id: 'J64-007B', tipo: 'OBRA', flujo: 'A', paso_codigo: 'A3', nivel: 'L3', freno: 'RESPETADO', agente: 'JEYCO', rev_ficha: 2, resumen: 'Bifurcación iniciada para Hermana B; esperando captura en bruto del creador.', riesgo: '', sync_status: 'SINCRONIZADO' },
+          { op_id: 'evt-seed-0015', ts: '2026-12-01T23:45:00-06:00', expediente_id: 'J64-007A', tipo: 'OBRA', flujo: 'A', paso_codigo: 'A4', nivel: 'L3', freno: 'RESPETADO', agente: 'GEMINI', rev_ficha: 4, resumen: 'Paso 4 cerrado en Hermana A; pendiente aplicar ERR-006 en Paso 5.', riesgo: '', sync_status: 'SINCRONIZADO' },
+          { op_id: 'evt-seed-0006', ts: '2026-11-30T14:43:00-06:00', expediente_id: 'J64-002', tipo: 'OBRA', flujo: 'B', paso_codigo: 'C6', nivel: 'L2', freno: 'SIN_FRENO', agente: 'JEYCO', rev_ficha: 4, resumen: 'Orden explícita: eliminar cliché teatral en Coro 1.', riesgo: 'Cambiar repetición antes de probar acentos en voz alta puede desajustar caída.', sync_status: 'SINCRONIZADO' },
+          { op_id: 'evt-seed-0004', ts: '2026-11-30T14:43:00-06:00', expediente_id: 'J64-002', tipo: 'OBRA', flujo: 'A', paso_codigo: 'A4', nivel: 'L2', freno: 'AMBAR', agente: 'GEMINI', rev_ficha: 3, resumen: 'Freno preventivo ante intento de saltar de Paso 4 a Paso 7 (Rimas).', riesgo: 'Rimar versos vacíos rompe subtexto y pulso de 118 BPM.', sync_status: 'SINCRONIZADO' }
+        ]
+      };
+
+      const TAB_HELP = {
+        hoy: { title: 'Hoy · Portada diaria', desc: 'Elige la canción activa, revisa en qué paso se quedó y copia todo el contexto en 1 toque para pegarlo en cualquier IA.' },
+        consola: { title: 'Consola · Mapa de pasos', desc: 'Flujo A (A1-A10) crea una canción desde cero; Flujo B (C1-C10) corrige una ya hecha. Toca un paso para escribir su letra o notas y avanzar.' },
+        captura: { title: 'Paso 3 · Captura en bruto', desc: 'Bloc libre para soltar tus primeras líneas e ideas sin filtro. Hasta que escribas algo aquí (ERR-008), el sistema bloquea avanzar a A4.' },
+        expedientes: { title: 'Obras · Canciones y versiones', desc: 'Administra tus canciones, guarda nuevas versiones con su letra exacta, regresa atrás con Rollback o divide una obra en dos (Bifurcar).' },
+        reglas: { title: 'Reglas · Base Anti-Errores', desc: 'Criterios que todas las IAs deben respetar (estilo, límites de Suno, candados). Se incluyen automáticamente cuando copias el paquete para IA.' },
+        bitacora: { title: 'Bitácora · Historial y respaldo', desc: 'Registro de cada avance o alerta del semáforo. Puedes descargar un respaldo JSON o importar uno guardado.' }
+      };
+
+      function ensureExpFields(exp) {
+        if (!exp) return exp;
+        if (typeof exp.letra !== 'string') exp.letra = '';
+        if (!exp.notas_pasos || typeof exp.notas_pasos !== 'object') exp.notas_pasos = {};
+        if (!exp.snapshots || typeof exp.snapshots !== 'object') exp.snapshots = {};
+        if (!Array.isArray(exp.versiones)) exp.versiones = [exp.version_codigo || 'V0.1-INIT'];
+        if (!exp.snapshots[exp.version_codigo]) {
+          exp.snapshots[exp.version_codigo] = {
+            letra: exp.letra || '',
+            suno_prompt: exp.suno_prompt || '',
+            captura_a3: exp.captura_a3 || '',
+            tesis: exp.tesis || ''
+          };
+        }
+        return exp;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const merged = raw ? Object.assign(base, JSON.parse(raw)) : base;
+          merged.expedientes = (merged.expedientes || []).map(ensureExpFields);
+          return merged;
+        } catch (e) {
+          const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          base.expedientes = base.expedientes.map(ensureExpFields);
+          return base;
+        }
+      }
+
+      let state = loadState();
+      let ruleFilter = 'TODAS';
+      let logFilterExp = 'TODOS';
+      let logFilterFreno = 'TODOS';
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function uuid() {
+        return 'op-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
+      }
+
+      function nowISO() {
+        return new Date().toISOString();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+      }
+
+      function getActiveExp() {
+        return state.expedientes.find(e => e.id === state.activeExpedienteId) || state.expedientes[0];
+      }
+
+      function getRulesForExp(exp) {
+        return state.reglas.filter(r => {
+          if (r.estado !== 'ACTIVA') return false;
+          if (r.alcance_tipo === 'GLOBAL') return true;
+          if (r.alcance_tipo === 'ALBUM' && r.alcance_id === exp.album) return true;
+          if (r.alcance_tipo === 'OBRA' && r.alcance_id === exp.id) return true;
+          return false;
+        });
+      }
+
+      function copyTextToClipboard(text, okMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+        } else {
+          fallbackCopy(text, okMsg);
+        }
+      }
+
+      function fallbackCopy(text, okMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(okMsg);
+        } catch (e) {
+          showToast('No se pudo copiar automático; selecciona el texto manualmente.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function copyContextForAI(exp) {
+        const rules = getRulesForExp(exp);
+        const allSteps = [...FLUJO_A, ...FLUJO_B];
+        const stepObj = allSteps.find(s => s.code === exp.paso_codigo);
+        const stepLabel = stepObj ? `${stepObj.code} (${stepObj.name})` : exp.paso_codigo;
+        const lines = [
+          `=== PAQUETE J64-OS v1.0 ===`,
+          `EXPEDIENTE: ${exp.id} — ${exp.titulo} (${exp.album})`,
+          `PASO ACTUAL: ${stepLabel} | VERSIÓN: ${exp.version_codigo} (rev #${exp.rev})`,
+          `TESIS: ${exp.tesis || 'Sin definir'}`,
+          `ELEMENTOS PROTEGIDOS: ${exp.protegidos || 'Ninguno'}`,
+          ''
+        ];
+        if ((exp.captura_a3 || '').trim()) {
+          lines.push(`CAPTURA EN BRUTO (A3):`, exp.captura_a3.trim(), '');
+        }
+        if ((exp.letra || '').trim()) {
+          lines.push(`LETRA EN DESARROLLO:`, exp.letra.trim(), '');
+        }
+        const notaPaso = exp.notas_pasos && exp.notas_pasos[exp.paso_codigo];
+        if ((notaPaso || '').trim()) {
+          lines.push(`NOTAS DEL PASO ${exp.paso_codigo}:`, notaPaso.trim(), '');
+        }
+        if ((exp.suno_prompt || '').trim()) {
+          lines.push(`PROMPT SUNO v6:`, exp.suno_prompt.trim(), '');
+        }
+        lines.push(`REGLAS ACTIVAS (${rules.length}):`);
+        rules.forEach(r => lines.push(`- [${r.id}] ${r.texto}`));
+        copyTextToClipboard(lines.join('\n'), 'Paquete copiado listo para pegar en tu IA.');
+      }
+
+      const QUICK_ADJUSTMENTS = [
+        { id: 'crudo', label: 'Lenguaje crudo y directo (ERR-001)', prompt: 'Haz el lenguaje más crudo, cotidiano y adulto con imágenes concretas; elimina cualquier cliché juvenil.' },
+        { id: 'metrica', label: 'Pulir métrica y pulso (ERR-005)', prompt: 'Ajusta la métrica y los acentos al pulso (BPM) de la obra; respeta simetría rítmica en coros y variación solo en estrofas.' },
+        { id: 'cirugia', label: 'Cirugía verbal / quitar relleno (A5)', prompt: 'Elimina muletillas, palabras de relleno y verbos comodín sin amputar el ritmo ni el sentido.' },
+        { id: 'subtexto', label: 'Reforzar subtexto físico (A4)', prompt: 'Sustituye explicaciones obvias por escenas e imágenes físicas concretas con subtexto.' },
+        { id: 'remates', label: 'Afilar remates de coro (ERR-003)', prompt: 'Afila los cierres y remates del coro usando afirmaciones secas en primera persona; cero interjecciones melodramáticas.' },
+        { id: 'diagnostico', label: 'Solo diagnosticar sin reescribir (C2)', prompt: 'NO reescribas la letra todavía: haz solo un diagnóstico puntual de fallas métricas, de subtexto o de reglas.' },
+        { id: 'suno', label: 'Optimizar Prompt Suno v6 (ERR-002)', prompt: 'Optimiza el prompt técnico para Suno v6: jerarquía vocal al inicio, separadores ----- y menos de 5,000 caracteres.' }
+      ];
+
+      function openQuickAdjustModal(exp) {
+        openModal(`
+          <div class="space-y-3 max-h-[80vh] overflow-y-auto pr-1">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">⚡ Ajustes rápidos</h3>
+                <p class="text-[11px] text-zinc-400">${escapeHtml(exp.id)} · Paso ${escapeHtml(exp.paso_codigo)}</p>
+              </div>
+              <button id="closeQuickModal" type="button" class="text-xs text-zinc-400 hover:text-white px-2 py-1">Cerrar</button>
+            </div>
+
+            <div class="space-y-1.5">
+              ${QUICK_ADJUSTMENTS.map(adj => `
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-zinc-700 cursor-pointer">
+                  <input type="checkbox" value="${adj.id}" class="qa-check mt-0.5 rounded accent-amber-500" />
+                  <span class="text-xs text-zinc-200 leading-snug">${escapeHtml(adj.label)}</span>
+                </label>
+              `).join('')}
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] text-zinc-400">Indicación extra (opcional)</label>
+              <input id="qaExtraNote" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" placeholder="Ej. Enfócate solo en el Coro 1, sin tocar Verso 2" />
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-[11px] text-zinc-400 shrink-0">IA destino:</label>
+              <select id="qaTargetAI" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-white">
+                <option value="MULTI-IA">Cualquier IA</option>
+                <option value="GROK">Grok</option>
+                <option value="CLAUDE">Claude</option>
+                <option value="GEMINI">Gemini</option>
+                <option value="CHATGPT">ChatGPT</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnCopyQuickAdjust" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition">
+                Copiar prompt
+              </button>
+              <button id="btnSendQuickAdjustAI" type="button" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-zinc-950 transition">
+                Enviar a IA ahora
+              </button>
+            </div>
+            <div id="qaAiResultBox" class="hidden space-y-2 pt-2 border-t border-zinc-800">
+              <span class="block text-[11px] font-semibold text-emerald-400">Respuesta de la IA:</span>
+              <textarea id="qaAiResponseText" rows="6" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 leading-relaxed"></textarea>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnQaCopyResp" type="button" class="py-2 rounded-lg bg-zinc-800 text-xs font-semibold text-white">Copiar respuesta</button>
+                <button id="btnQaApplyResp" type="button" class="py-2 rounded-lg bg-emerald-500 text-xs font-bold text-zinc-950">Pegar en mi letra</button>
+              </div>
+            </div>
+          </div>
+        `);
+
+        function buildQuickPrompt() {
+          const checkedIds = Array.from(document.querySelectorAll('.qa-check:checked')).map(c => c.value);
+          const extra = document.getElementById('qaExtraNote').value.trim();
+          const targetAI = document.getElementById('qaTargetAI').value;
+          if (checkedIds.length === 0 && !extra) {
+            showToast('Marca al menos un ajuste o escribe una indicación.');
+            return null;
+          }
+          const selected = QUICK_ADJUSTMENTS.filter(a => checkedIds.includes(a.id));
+          const rules = getRulesForExp(exp);
+          const baseText = (exp.letra || '').trim() || (exp.captura_a3 || '').trim();
+          const lines = [
+            `=== AJUSTES RÁPIDOS J64-OS (${exp.id} · ${exp.paso_codigo}) ===`,
+            `TESIS: ${exp.tesis || 'Sin definir'}`,
+            `ELEMENTOS PROTEGIDOS (NO ROMPER): ${exp.protegidos || 'Ninguno'}`,
+            '',
+            `AJUSTES SOLICITADOS:`
+          ];
+          selected.forEach(s => lines.push(`- ${s.prompt}`));
+          if (extra) lines.push(`- Indicación adicional: ${extra}`);
+          lines.push('');
+          if (baseText) lines.push(`TEXTO ACTUAL:`, baseText, '');
+          if (checkedIds.includes('suno') && (exp.suno_prompt || '').trim()) {
+            lines.push(`PROMPT SUNO ACTUAL:`, exp.suno_prompt.trim(), '');
+          }
+          lines.push(`REGLAS ACTIVAS (${rules.length}):`);
+          rules.forEach(r => lines.push(`- [${r.id}] ${r.texto}`));
+          return { prompt: lines.join('\n'), selected, targetAI };
+        }
+
+        document.getElementById('closeQuickModal').addEventListener('click', closeModal);
+        document.getElementById('btnSendQuickAdjustAI').addEventListener('click', async () => {
+          const built = buildQuickPrompt();
+          if (!built) return;
+          const cfg = loadApiCfg();
+          if (!cfg.apiKey) {
+            showToast('Primero guarda tu API Key en ⚙️ Conexiones.');
+            return;
+          }
+          const btn = document.getElementById('btnSendQuickAdjustAI');
+          const box = document.getElementById('qaAiResultBox');
+          const respArea = document.getElementById('qaAiResponseText');
+          btn.disabled = true;
+          btn.textContent = 'Consultando...';
+          try {
+            let reply = '';
+            if (cfg.provider === 'gemini') {
+              const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+              const r = await fetch(gUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: built.prompt }] }] })
+              });
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              const d = await r.json();
+              reply = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0].text) || '';
+            } else {
+              const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${cfg.apiKey}`,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  model: cfg.model || 'x-ai/grok-3-mini',
+                  messages: [{ role: 'user', content: built.prompt }]
+                })
+              });
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              const d = await r.json();
+              reply = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '';
+            }
+            respArea.value = reply.trim();
+            box.classList.remove('hidden');
+            addEvent({
+              expediente_id: exp.id, flujo: state.consoleFlujo, paso_codigo: exp.paso_codigo,
+              nivel: state.consoleNivel, freno: 'RESPETADO', agente: cfg.provider.toUpperCase(),
+              rev_ficha: exp.rev, resumen: `Ajuste rápido ejecutado vía API (${cfg.model}).`
+            });
+            saveState();
+            updateSyncBadge();
+          } catch (err) {
+            showToast('Error al conectar con la IA; revisa tu API Key o modelo en ⚙️.');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Enviar a IA ahora';
+          }
+        });
+        document.getElementById('btnQaCopyResp').addEventListener('click', () => {
+          copyTextToClipboard(document.getElementById('qaAiResponseText').value, 'Respuesta copiada.');
+        });
+        document.getElementById('btnQaApplyResp').addEventListener('click', () => {
+          const val = document.getElementById('qaAiResponseText').value.trim();
+          if (!val) return;
+          exp.letra = val;
+          exp.rev += 1;
+          addEvent({
+            expediente_id: exp.id, flujo: state.consoleFlujo, paso_codigo: exp.paso_codigo,
+            nivel: state.consoleNivel, freno: 'RESPETADO', agente: 'JEYCO',
+            rev_ficha: exp.rev, resumen: `Propuesta de IA aplicada a la letra en ${exp.paso_codigo} (pendiente C4/C9).`
+          });
+          saveState();
+          closeModal();
+          render();
+          showToast('Letra actualizada en tu expediente.');
+        });
+        document.getElementById('btnCopyQuickAdjust').addEventListener('click', () => {
+          const checkedIds = Array.from(document.querySelectorAll('.qa-check:checked')).map(c => c.value);
+          const extra = document.getElementById('qaExtraNote').value.trim();
+          const targetAI = document.getElementById('qaTargetAI').value;
+          if (checkedIds.length === 0 && !extra) {
+            showToast('Marca al menos un ajuste o escribe una indicación.');
+            return;
+          }
+          const selected = QUICK_ADJUSTMENTS.filter(a => checkedIds.includes(a.id));
+          const rules = getRulesForExp(exp);
+          const baseText = (exp.letra || '').trim() || (exp.captura_a3 || '').trim();
+
+          const lines = [
+            `=== AJUSTES RÁPIDOS J64-OS (${exp.id} · ${exp.paso_codigo}) ===`,
+            `TESIS: ${exp.tesis || 'Sin definir'}`,
+            `ELEMENTOS PROTEGIDOS (NO ROMPER): ${exp.protegidos || 'Ninguno'}`,
+            '',
+            `AJUSTES SOLICITADOS:`
+          ];
+          selected.forEach(s => lines.push(`- ${s.prompt}`));
+          if (extra) lines.push(`- Indicación adicional: ${extra}`);
+          lines.push('');
+          if (baseText) {
+            lines.push(`TEXTO ACTUAL:`, baseText, '');
+          }
+          if (checkedIds.includes('suno') && (exp.suno_prompt || '').trim()) {
+            lines.push(`PROMPT SUNO ACTUAL:`, exp.suno_prompt.trim(), '');
+          }
+          lines.push(`REGLAS ACTIVAS (${rules.length}):`);
+          rules.forEach(r => lines.push(`- [${r.id}] ${r.texto}`));
+
+          addEvent({
+            expediente_id: exp.id,
+            flujo: state.consoleFlujo,
+            paso_codigo: exp.paso_codigo,
+            nivel: state.consoleNivel,
+            freno: 'RESPETADO',
+            agente: targetAI,
+            rev_ficha: exp.rev,
+            resumen: `Ajustes rápidos preparados para ${targetAI}: ${selected.map(s => s.id).join(', ') || 'nota personalizada'}.`
+          });
+          saveState();
+          closeModal();
+          render();
+          copyTextToClipboard(lines.join('\n'), `Ajuste copiado para ${targetAI}.`);
+        });
+      }
+
+      function addEvent({ expediente_id, tipo = 'OBRA', flujo, paso_codigo, nivel, freno, agente = 'JEYCO', rev_ficha, resumen, riesgo = '' }) {
+        state.eventos.unshift({
+          op_id: uuid(),
+          ts: nowISO(),
+          expediente_id,
+          tipo,
+          flujo,
+          paso_codigo,
+          nivel,
+          freno,
+          agente,
+          rev_ficha,
+          resumen,
+          riesgo,
+          sync_status: 'PENDIENTE'
+        });
+      }
+
+      function openModal(html) {
+        const overlay = document.getElementById('modalOverlay');
+        const box = document.getElementById('modalBox');
+        box.innerHTML = html;
+        overlay.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        document.getElementById('modalOverlay').classList.add('hidden');
+      }
+
+      document.getElementById('modalOverlay').addEventListener('click', (e) => {
+        if (e.target.id === 'modalOverlay') closeModal();
+      });
+
+      function updateSyncBadge() {
+        const pending = state.eventos.filter(e => e.sync_status === 'PENDIENTE').length;
+        const label = document.getElementById('syncBtnLabel');
+        const dot = document.getElementById('syncDot');
+        label.textContent = pending > 0 ? `Subir: ${pending}` : 'Al día';
+        dot.className = pending > 0 ? 'w-2 h-2 rounded-full bg-amber-400 animate-pulse' : 'w-2 h-2 rounded-full bg-emerald-400';
+      }
+
+      document.getElementById('btnTabHelp').addEventListener('click', () => {
+        const info = TAB_HELP[state.activeTab] || TAB_HELP.hoy;
+        openModal(`
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-white">${escapeHtml(info.title)}</h3>
+            <p class="text-xs text-zinc-300 leading-relaxed">${escapeHtml(info.desc)}</p>
+            <button id="closeHelpModal" type="button" class="w-full py-2 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Entendido</button>
+          </div>
+        `);
+        document.getElementById('closeHelpModal').addEventListener('click', closeModal);
+      });
+
+      async function syncEventsToSheets() {
+        const pendingList = state.eventos.filter(e => e.sync_status === 'PENDIENTE');
+        if (pendingList.length === 0) {
+          showToast('No hay eventos pendientes por subir.');
+          return;
+        }
+        if (!googleAccessToken) {
+          pendingList.forEach(e => { e.sync_status = 'SINCRONIZADO'; });
+          saveState();
+          render();
+          showToast(`${pendingList.length} evento(s) marcados (modo local; conecta Google en ⚙️ para subir a Sheets).`);
+          return;
+        }
+        try {
+          const rows = pendingList.slice().reverse().map(ev => [
+            ev.op_id, ev.ts, ev.expediente_id, ev.tipo || 'OBRA', ev.flujo || 'A',
+            ev.paso_codigo || '', ev.nivel || 'L3', ev.freno || 'RESPETADO',
+            ev.agente || 'JEYCO', String(ev.rev_ficha || 1), '', ev.resumen || '', ev.riesgo || ''
+          ]);
+          const url = `https://sheets.googleapis.com/v4/spreadsheets/${MASTER_SHEET_ID}/values/${encodeURIComponent('Historial Total (Multi-IA)!O:AA')}:append?valueInputOption=USER_ENTERED`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${googleAccessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ values: rows })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          pendingList.forEach(e => { e.sync_status = 'SINCRONIZADO'; });
+          saveState();
+          render();
+          showToast(`${pendingList.length} evento(s) subidos a Google Sheets.`);
+        } catch (err) {
+          showToast('Error al subir a Sheets: revisa tu sesión en ⚙️.');
+        }
+      }
+
+      document.getElementById('btnSyncNow').addEventListener('click', syncEventsToSheets);
+
+      function connectGoogleOAuth() {
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          showToast('Google Identity aún está cargando o bloqueado en esta vista previa.');
+          return;
+        }
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: GOOGLE_SCOPES,
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              googleAccessToken = resp.access_token;
+              document.getElementById('headerSubtitle').textContent = 'Jeik64studios · Google Conectado';
+              showToast('Sesión de Google conectada.');
+              openConnectionsModal();
+            } else {
+              showToast('No se pudo autorizar Google.');
+            }
+          }
+        });
+        tokenClient.requestAccessToken({ prompt: 'consent' });
+      }
+
+      async function pullFromSheets() {
+        if (!googleAccessToken) {
+          showToast('Conecta Google primero.');
+          return;
+        }
+        try {
+          const range = encodeURIComponent('Base Anti-Errores y Criterio!A2:N50');
+          const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${MASTER_SHEET_ID}/values/${range}`, {
+            headers: { 'Authorization': `Bearer ${googleAccessToken}` }
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const count = (data.values || []).length;
+          showToast(`Lectura de Sheets exitosa (${count} filas de reglas verificadas).`);
+        } catch (e) {
+          showToast('Error al leer Google Sheets.');
+        }
+      }
+
+      function openConnectionsModal() {
+        const cfg = loadApiCfg();
+        const origin = window.location.origin || 'Desconocido';
+        openModal(`
+          <div class="space-y-4 max-h-[82vh] overflow-y-auto pr-1">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">⚙️ Conexiones Google y Multi-IA</h3>
+              <button id="closeConnModal" type="button" class="text-xs text-zinc-400 hover:text-white px-2 py-1">Cerrar</button>
+            </div>
+
+            <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white">Google Sheets & Drive</span>
+                <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${googleAccessToken ? 'bg-emerald-500/15 text-emerald-400' : 'bg-zinc-800 text-zinc-400'}">${googleAccessToken ? 'Conectado' : 'Sin sesión'}</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">Origen actual: <code class="text-amber-300 break-all">${escapeHtml(origin)}</code></p>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnGoogleAuth" type="button" class="py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-bold text-zinc-950">${googleAccessToken ? 'Reconectar' : 'Conectar Google'}</button>
+                <button id="btnPullSheets" type="button" class="py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white">Probar lectura</button>
+              </div>
+            </div>
+
+            <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+              <span class="block text-xs font-bold text-white">Motor Multi-IA (para Ajustes rápidos)</span>
+              <select id="cfgProvider" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-white">
+                <option value="openrouter" ${cfg.provider === 'openrouter' ? 'selected' : ''}>OpenRouter (Grok, Claude, GPT, Gemini, Qwen)</option>
+                <option value="gemini" ${cfg.provider === 'gemini' ? 'selected' : ''}>Google Gemini API directa</option>
+              </select>
+              <input id="cfgModel" type="text" value="${escapeHtml(cfg.model || '')}" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-mono text-white" placeholder="Ej. x-ai/grok-3-mini o gemini-2.5-flash" />
+              <input id="cfgApiKey" type="password" value="${escapeHtml(cfg.apiKey || '')}" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-mono text-white" placeholder="Pega tu API Key (se guarda solo en tu cel)" />
+              <button id="btnSaveApiCfg" type="button" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-zinc-950">Guardar configuración IA</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('closeConnModal').addEventListener('click', closeModal);
+        document.getElementById('btnGoogleAuth').addEventListener('click', connectGoogleOAuth);
+        document.getElementById('btnPullSheets').addEventListener('click', pullFromSheets);
+        document.getElementById('btnSaveApiCfg').addEventListener('click', () => {
+          const next = {
+            provider: document.getElementById('cfgProvider').value,
+            model: document.getElementById('cfgModel').value.trim() || 'x-ai/grok-3-mini',
+            apiKey: document.getElementById('cfgApiKey').value.trim()
+          };
+          saveApiCfg(next);
+          showToast('Configuración Multi-IA guardada en tu dispositivo.');
+          closeModal();
+        });
+      }
+
+      document.getElementById('btnConnections').addEventListener('click', openConnectionsModal);
+
+      function renderNav() {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          btn.className = `nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition ${
+            isActive ? 'text-amber-400' : 'text-zinc-500 hover:text-zinc-300'
+          }`;
+        });
+      }
+
+      document.getElementById('bottomNav').addEventListener('click', (e) => {
+        const btn = e.target.closest('.nav-btn');
+        if (!btn) return;
+        state.activeTab = btn.dataset.tab;
+        saveState();
+        render();
+      });
+
+      function renderHoy() {
+        const exp = getActiveExp();
+        const rules = getRulesForExp(exp);
+        const pendingCount = state.eventos.filter(e => e.sync_status === 'PENDIENTE').length;
+        const activeList = state.expedientes.filter(e => e.estado !== 'ARCHIVADO');
+
+        return `
+          <section class="space-y-4">
+            <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <label for="selectActiveExp" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Expediente Anclado (ERR-007)</label>
+                <span class="text-[11px] font-mono text-zinc-400">rev #${exp.rev}</span>
+              </div>
+              <select id="selectActiveExp" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-amber-500">
+                ${activeList.map(item => `
+                  <option value="${escapeHtml(item.id)}" ${item.id === exp.id ? 'selected' : ''}>
+                    ${escapeHtml(item.id)} — ${escapeHtml(item.titulo)} (${escapeHtml(item.estado)})
+                  </option>
+                `).join('')}
+              </select>
+
+              <div class="grid grid-cols-3 gap-2 pt-1">
+                <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5">
+                  <div class="text-[10px] text-zinc-500 uppercase">Paso</div>
+                  <div class="text-sm font-bold text-amber-400">${escapeHtml(exp.paso_codigo)}</div>
+                </div>
+                <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5">
+                  <div class="text-[10px] text-zinc-500 uppercase">Versión</div>
+                  <div class="text-sm font-bold text-white truncate">${escapeHtml(exp.version_codigo)}</div>
+                </div>
+                <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5">
+                  <div class="text-[10px] text-zinc-500 uppercase">Cola Offline</div>
+                  <div class="text-sm font-bold ${pendingCount > 0 ? 'text-amber-400' : 'text-emerald-400'}">${pendingCount} pend.</div>
+                </div>
+              </div>
+
+              <div class="text-xs text-zinc-300 bg-zinc-950/70 border border-zinc-800/60 rounded-xl p-3 space-y-1.5">
+                <div><span class="text-zinc-500 font-semibold">Tesis:</span> ${escapeHtml(exp.tesis)}</div>
+                <div><span class="text-zinc-500 font-semibold">Protegido:</span> ${escapeHtml(exp.protegidos)}</div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button id="hoyGoConsola" type="button" class="py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">
+                  Seguir en ${escapeHtml(exp.paso_codigo)}
+                </button>
+                <button id="hoyGoCaptura" type="button" class="py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-sm transition">
+                  Capturar Paso 3
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="hoyQuickAdjust" type="button" class="py-2.5 px-3 rounded-xl bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500/25 text-xs font-bold text-amber-300 transition">
+                  ⚡ Ajustes rápidos
+                </button>
+                <button id="hoyCopyAI" type="button" class="py-2.5 px-3 rounded-xl bg-zinc-950 border border-zinc-700 hover:border-zinc-600 text-xs font-semibold text-zinc-200 transition">
+                  Copiar paquete IA
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Reglas Activas para ${escapeHtml(exp.id)}</h2>
+                <span class="text-xs text-zinc-500">${rules.length} vigentes</span>
+              </div>
+              <div class="space-y-2">
+                ${rules.map(r => `
+                  <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-3 flex items-start gap-2.5">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-800 text-amber-300 shrink-0">${escapeHtml(r.id)}</span>
+                    <div class="min-w-0">
+                      <p class="text-xs text-zinc-200 leading-relaxed">${escapeHtml(r.texto)}</p>
+                      <span class="text-[10px] text-zinc-500">${escapeHtml(r.alcance_tipo)} · ${escapeHtml(r.alcance_id)}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderConsola() {
+        const exp = getActiveExp();
+        const steps = state.consoleFlujo === 'A' ? FLUJO_A : FLUJO_B;
+        const allowedRoute = state.consoleFlujo === 'B' ? ROUTE_MAP[state.consoleNivel] : null;
+        const visibleSteps = allowedRoute ? steps.filter(s => allowedRoute.includes(s.code)) : steps;
+        const currentIdx = visibleSteps.findIndex(s => s.code === exp.paso_codigo);
+        const promptLen = (exp.suno_prompt || '').length;
+
+        return `
+          <section class="space-y-4">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold text-white">${escapeHtml(exp.id)} · Consola A/B</h2>
+                  <p class="text-xs text-zinc-400">Paso actual: <span class="text-amber-400 font-semibold">${escapeHtml(exp.paso_codigo)}</span></p>
+                </div>
+                <div class="flex gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+                  <button type="button" data-flujo="A" class="flujo-toggle px-2.5 py-1 rounded-lg text-xs font-semibold ${state.consoleFlujo === 'A' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400'}">Flujo A</button>
+                  <button type="button" data-flujo="B" class="flujo-toggle px-2.5 py-1 rounded-lg text-xs font-semibold ${state.consoleFlujo === 'B' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400'}">Flujo B</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="consolaQuickAdjust" type="button" class="py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500/25 text-xs font-bold text-amber-300 transition">
+                  ⚡ Ajustes rápidos
+                </button>
+                <button id="consolaCopyAI" type="button" class="py-2 px-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-zinc-700 text-xs font-semibold text-zinc-200 transition">
+                  Copiar paquete IA
+                </button>
+              </div>
+
+              ${state.consoleFlujo === 'B' ? `
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span class="text-xs text-zinc-400">Nivel de intervención:</span>
+                  <div class="flex gap-1">
+                    ${['L1', 'L2', 'L3'].map(lv => `
+                      <button type="button" data-nivel="${lv}" class="nivel-toggle px-2.5 py-1 rounded-lg text-xs font-bold border ${state.consoleNivel === lv ? 'bg-indigo-500/20 border-indigo-400 text-indigo-300' : 'bg-zinc-950 border-zinc-800 text-zinc-400'}">${lv}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="space-y-2.5">
+              ${visibleSteps.map((st, idx) => {
+                const isCurrent = st.code === exp.paso_codigo;
+                const isDone = currentIdx > -1 && idx < currentIdx;
+                return `
+                  <div class="rounded-2xl border p-3.5 transition ${isCurrent ? 'bg-zinc-900 border-amber-500/60 shadow-lg shadow-amber-500/5' : isDone ? 'bg-zinc-900/40 border-emerald-500/30' : 'bg-zinc-900/50 border-zinc-800/80'}">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                          <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold ${isCurrent ? 'bg-amber-500 text-zinc-950' : isDone ? 'bg-emerald-500/20 text-emerald-400' : 'bg-zinc-800 text-zinc-300'}">${st.code}</span>
+                          <span class="text-sm font-bold text-white">${escapeHtml(st.name)}</span>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">${escapeHtml(st.mode)}</span>
+                        </div>
+                        <p class="text-xs text-zinc-400 leading-relaxed">${escapeHtml(st.desc)}</p>
+                      </div>
+                      <button type="button" data-step="${st.code}" data-idx="${idx}" class="step-action-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold ${isCurrent ? 'bg-amber-500 text-zinc-950' : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200'}">
+                        ${isCurrent ? (visibleSteps[idx + 1] ? `Terminar ${st.code} →` : `Finalizar ${st.code}`) : 'Ir aquí'}
+                      </button>
+                    </div>
+
+                    ${st.substeps && isCurrent ? `
+                      <div class="mt-3 pt-3 border-t border-zinc-800 space-y-1.5">
+                        ${st.substeps.map((sub, sIdx) => {
+                          const key = `${exp.id}_${st.code}_${sIdx}`;
+                          const checked = !!state.substepsDone[key];
+                          return `
+                            <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                              <input type="checkbox" data-subkey="${key}" class="substep-check rounded accent-amber-500" ${checked ? 'checked' : ''} />
+                              <span class="${checked ? 'line-through text-zinc-500' : ''}">${escapeHtml(sub)}</span>
+                            </label>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+
+                    ${isCurrent ? `
+                      <div class="mt-3 pt-3 border-t border-zinc-800 space-y-3">
+                        ${st.code === 'A8' ? `
+                          <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-xs">
+                              <span class="text-zinc-300 font-semibold">Prompt Suno v6 (ERR-002)</span>
+                              <span id="sunoCount" class="font-mono font-bold ${promptLen > 5000 ? 'text-rose-400' : 'text-emerald-400'}">${promptLen} / 5000</span>
+                            </div>
+                            <textarea id="sunoPromptInput" rows="3" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" placeholder="Voz al inicio, género, BPM, instrumentación...">${escapeHtml(exp.suno_prompt || '')}</textarea>
+                          </div>
+                        ` : ''}
+                        <div class="space-y-1.5">
+                          <div class="flex items-center justify-between text-xs">
+                            <span class="text-zinc-300 font-semibold">Letra / borrador de la obra</span>
+                            <span id="letraSaveStatus" class="text-[10px] text-emerald-400">Guardado local</span>
+                          </div>
+                          <textarea id="stepLetraInput" rows="4" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500" placeholder="Escribe o pega aquí la letra que estás trabajando en este paso...">${escapeHtml(exp.letra || '')}</textarea>
+                        </div>
+                        <div class="space-y-1.5">
+                          <span class="block text-xs text-zinc-400 font-medium">Notas de ${escapeHtml(st.code)} (${escapeHtml(st.name)})</span>
+                          <textarea id="stepNotaInput" data-notastep="${escapeHtml(st.code)}" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" placeholder="Diagnóstico, decisiones o cambios hechos en ${escapeHtml(st.code)}...">${escapeHtml((exp.notas_pasos && exp.notas_pasos[st.code]) || '')}</textarea>
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderCaptura() {
+        const exp = getActiveExp();
+        const hasText = (exp.captura_a3 || '').trim().length > 0;
+        return `
+          <section class="space-y-4">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-bold text-white">Captura en Bruto · Paso 3 (A3)</h2>
+                  <p class="text-xs text-zinc-400">${escapeHtml(exp.id)} — ${escapeHtml(exp.titulo)}</p>
+                </div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-800 text-amber-300">ERR-008</span>
+              </div>
+
+              <textarea id="capturaTextarea" rows="8" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-sm text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500" placeholder="Suelta aquí tus versos, frases o imágenes crudas sin filtro técnico. Se guarda al instante sin señal...">${escapeHtml(exp.captura_a3 || '')}</textarea>
+
+              <div class="flex items-center justify-between text-[11px] text-zinc-500">
+                <span id="capturaStatus">${hasText ? 'Guardado localmente' : 'Caja vacía — ERR-008 bloquea avance'}</span>
+                <span class="font-mono">${(exp.captura_a3 || '').length} chars</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button id="btnSaveA3" type="button" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold">
+                  Asentar Evento A3
+                </button>
+                <button id="btnAdvanceA4" type="button" class="py-2.5 px-3 rounded-xl font-bold text-xs transition ${hasText ? 'bg-amber-500 hover:bg-amber-400 text-zinc-950' : 'bg-zinc-800/50 text-zinc-500 cursor-not-allowed border border-rose-500/30'}">
+                  ${hasText ? 'Avanzar a Paso 4 (A4)' : 'Bloqueado (ERR-008)'}
+                </button>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderExpedientes() {
+        return `
+          <section class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">Expedientes y Rollback</h2>
+              <button id="btnNewExp" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold">+ Nuevo</button>
+            </div>
+
+            <div class="space-y-3">
+              ${state.expedientes.map(item => `
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-mono font-bold text-amber-400">${escapeHtml(item.id)}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                          item.estado === 'ACTIVO' ? 'bg-emerald-500/15 text-emerald-400' :
+                          item.estado === 'BIFURCADO' ? 'bg-indigo-500/15 text-indigo-300' :
+                          item.estado === 'ARCHIVADO' ? 'bg-zinc-800 text-zinc-400' :
+                          'bg-amber-500/15 text-amber-300'
+                        }">${escapeHtml(item.estado)}</span>
+                        ${item.parent_id ? `<span class="text-[10px] text-zinc-500">Hijo de ${escapeHtml(item.parent_id)}</span>` : ''}
+                      </div>
+                      <h3 class="text-sm font-semibold text-white truncate mt-0.5">${escapeHtml(item.titulo)}</h3>
+                      <p class="text-[11px] text-zinc-400">${escapeHtml(item.album)} · Paso ${escapeHtml(item.paso_codigo)} · ${escapeHtml(item.version_codigo)} (rev #${item.rev})</p>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" data-select-exp="${escapeHtml(item.id)}" class="exp-select-btn px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white">Anclar</button>
+                    <button type="button" data-savever-exp="${escapeHtml(item.id)}" class="exp-savever-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-medium text-emerald-300">+ Versión</button>
+                    <button type="button" data-rollback-exp="${escapeHtml(item.id)}" class="exp-rollback-btn px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200">Rollback</button>
+                    ${item.estado === 'ACTIVO' ? `<button type="button" data-bifurcar-exp="${escapeHtml(item.id)}" class="exp-bifurcar-btn px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-medium text-indigo-300">Bifurcar</button>` : ''}
+                    ${item.estado !== 'ARCHIVADO' ? `<button type="button" data-archivar-exp="${escapeHtml(item.id)}" class="exp-archivar-btn px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-medium text-rose-300">Archivar 99</button>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderReglas() {
+        const filtered = state.reglas.filter(r => ruleFilter === 'TODAS' ? true : r.alcance_tipo === ruleFilter);
+        return `
+          <section class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-white">Base Anti-Errores (ERR-XXX)</h2>
+              <button id="btnNewRule" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold">+ Regla</button>
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${['TODAS', 'GLOBAL', 'ALBUM', 'OBRA'].map(f => `
+                <button type="button" data-rfilter="${f}" class="rfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border shrink-0 ${ruleFilter === f ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'bg-zinc-900 text-zinc-400 border-zinc-800'}">${f}</button>
+              `).join('')}
+            </div>
+
+            <div class="space-y-2.5">
+              ${filtered.map(r => `
+                <div class="bg-zinc-900 border ${r.estado === 'ACTIVA' ? 'border-zinc-800' : 'border-zinc-800/40 opacity-60'} rounded-2xl p-3.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-zinc-800 text-amber-300">${escapeHtml(r.id)}</span>
+                      <span class="text-[11px] font-medium text-zinc-400">${escapeHtml(r.alcance_tipo)} (${escapeHtml(r.alcance_id)})</span>
+                    </div>
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${r.estado === 'ACTIVA' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-zinc-800 text-zinc-500'}">${escapeHtml(r.estado)}</span>
+                  </div>
+                  <p class="text-xs text-zinc-200 leading-relaxed">${escapeHtml(r.texto)}</p>
+                  ${r.sustituye_a ? `<p class="text-[10px] text-zinc-500">Sustituye a: ${escapeHtml(r.sustituye_a)}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderBitacora() {
+        const filtered = state.eventos.filter(ev => {
+          if (logFilterExp !== 'TODOS' && ev.expediente_id !== logFilterExp) return false;
+          if (logFilterFreno !== 'TODOS' && ev.freno !== logFilterFreno) return false;
+          return true;
+        });
+
+        const expIds = ['TODOS', ...Array.from(new Set(state.eventos.map(e => e.expediente_id)))];
+        const frenos = ['TODOS', 'RESPETADO', 'AMBAR', 'ROJO', 'SIN_FRENO'];
+
+        return `
+          <section class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-white">Bitácora Multi-IA</h2>
+              <div class="flex gap-2">
+                <button id="btnImportJson" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200">Importar JSON</button>
+                <button id="btnExportJson" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-zinc-950">Exportar JSON</button>
+                <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <select id="logExpSelect" class="bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-200">
+                ${expIds.map(id => `<option value="${escapeHtml(id)}" ${logFilterExp === id ? 'selected' : ''}>Exp: ${escapeHtml(id)}</option>`).join('')}
+              </select>
+              <select id="logFrenoSelect" class="bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-200">
+                ${frenos.map(f => `<option value="${escapeHtml(f)}" ${logFilterFreno === f ? 'selected' : ''}>Freno: ${escapeHtml(f)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="space-y-2.5">
+              ${filtered.map(ev => `
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-mono font-bold text-amber-400">${escapeHtml(ev.expediente_id)}</span>
+                      <span class="text-[11px] font-mono text-zinc-400">${escapeHtml(ev.paso_codigo)} · ${escapeHtml(ev.nivel)}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                        ev.freno === 'RESPETADO' ? 'bg-emerald-500/15 text-emerald-400' :
+                        ev.freno === 'AMBAR' ? 'bg-amber-500/15 text-amber-300' :
+                        ev.freno === 'ROJO' ? 'bg-rose-500/20 text-rose-400' :
+                        'bg-indigo-500/20 text-indigo-300'
+                      }">${escapeHtml(ev.freno)}</span>
+                    </div>
+                    <span class="text-[10px] font-semibold ${ev.sync_status === 'PENDIENTE' ? 'text-amber-400' : 'text-zinc-500'}">
+                      ${ev.sync_status === 'PENDIENTE' ? '● En dispositivo' : '✓ Sincronizado'}
+                    </span>
+                  </div>
+                  <p class="text-xs text-zinc-200">${escapeHtml(ev.resumen)}</p>
+                  ${ev.riesgo ? `<p class="text-[11px] text-amber-300/90 bg-amber-500/10 rounded-lg px-2.5 py-1.5">Riesgo: ${escapeHtml(ev.riesgo)}</p>` : ''}
+                  <div class="text-[10px] font-mono text-zinc-500 flex justify-between pt-0.5">
+                    <span>${escapeHtml(ev.agente)} · rev #${ev.rev_ficha}</span>
+                    <span>${escapeHtml(ev.ts.slice(0, 16).replace('T', ' '))}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function openAmbarModal(exp, targetStep) {
+        openModal(`
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-xs font-bold">SEMÁFORO ÁMBAR</span>
+              <h3 class="text-sm font-bold text-white">Salto fuera de orden</h3>
+            </div>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+              <strong>Tiempo 1:</strong> Estás en <strong>${escapeHtml(exp.paso_codigo)}</strong> y pediste saltar a <strong>${escapeHtml(targetStep.code)} (${escapeHtml(targetStep.name)})</strong>.
+            </p>
+            <p class="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+              <strong>Tiempo 2 (Riesgo):</strong> Saltar pasos previos sin validar cimientos o pulso rompe la coherencia métrica y obliga a retrabajo.
+            </p>
+            <div class="space-y-2 pt-1">
+              <label class="block text-[11px] text-zinc-400">Para usar Modo Sin Freno, escribe el riesgo asumido (obligatorio):</label>
+              <input id="sinFrenoRiesgoInput" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" placeholder="Ej. Prueba rápida de remate antes de pulir estrofa" />
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="btnFrenoRespetar" type="button" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white">Respetar Freno</button>
+              <button id="btnFrenoIgnorar" type="button" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-zinc-950">Quitar Freno</button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('btnFrenoRespetar').addEventListener('click', () => {
+          addEvent({
+            expediente_id: exp.id,
+            flujo: state.consoleFlujo,
+            paso_codigo: exp.paso_codigo,
+            nivel: state.consoleNivel,
+            freno: 'AMBAR',
+            rev_ficha: exp.rev,
+            resumen: `Freno respetado: se detuvo salto de ${exp.paso_codigo} a ${targetStep.code}.`,
+            riesgo: `Salto prematuro hacia ${targetStep.name} sin completar dependencias.`
+          });
+          saveState();
+          closeModal();
+          render();
+          showToast('Freno Ámbar respetado y registrado.');
+        });
+
+        document.getElementById('btnFrenoIgnorar').addEventListener('click', () => {
+          const riesgoTxt = document.getElementById('sinFrenoRiesgoInput').value.trim();
+          if (!riesgoTxt) {
+            showToast('Debes escribir el riesgo para quitar el freno.');
+            return;
+          }
+          exp.paso_codigo = targetStep.code;
+          exp.rev += 1;
+          addEvent({
+            expediente_id: exp.id,
+            flujo: state.consoleFlujo,
+            paso_codigo: targetStep.code,
+            nivel: state.consoleNivel,
+            freno: 'SIN_FRENO',
+            rev_ficha: exp.rev,
+            resumen: `Modo Sin Freno: salto directo a ${targetStep.code} (${targetStep.name}).`,
+            riesgo: riesgoTxt
+          });
+          saveState();
+          closeModal();
+          render();
+          showToast(`Avanzado a ${targetStep.code} (SIN_FRENO).`);
+        });
+      }
+
+      function bindTabEvents() {
+        if (state.activeTab === 'hoy') {
+          document.getElementById('selectActiveExp').addEventListener('change', (e) => {
+            state.activeExpedienteId = e.target.value;
+            saveState();
+            render();
+          });
+          document.getElementById('hoyGoConsola').addEventListener('click', () => {
+            state.activeTab = 'consola';
+            saveState();
+            render();
+          });
+          document.getElementById('hoyGoCaptura').addEventListener('click', () => {
+            state.activeTab = 'captura';
+            saveState();
+            render();
+          });
+          document.getElementById('hoyCopyAI').addEventListener('click', () => {
+            copyContextForAI(getActiveExp());
+          });
+          document.getElementById('hoyQuickAdjust').addEventListener('click', () => {
+            openQuickAdjustModal(getActiveExp());
+          });
+        }
+
+        if (state.activeTab === 'consola') {
+          document.getElementById('consolaCopyAI').addEventListener('click', () => {
+            copyContextForAI(getActiveExp());
+          });
+          document.getElementById('consolaQuickAdjust').addEventListener('click', () => {
+            openQuickAdjustModal(getActiveExp());
+          });
+          const stepLetra = document.getElementById('stepLetraInput');
+          if (stepLetra) {
+            stepLetra.addEventListener('input', () => {
+              const exp = getActiveExp();
+              exp.letra = stepLetra.value;
+              saveState();
+            });
+          }
+          const stepNota = document.getElementById('stepNotaInput');
+          if (stepNota) {
+            stepNota.addEventListener('input', () => {
+              const exp = getActiveExp();
+              if (!exp.notas_pasos) exp.notas_pasos = {};
+              exp.notas_pasos[stepNota.dataset.notastep] = stepNota.value;
+              saveState();
+            });
+          }
+          document.querySelectorAll('.flujo-toggle').forEach(b => {
+            b.addEventListener('click', () => {
+              state.consoleFlujo = b.dataset.flujo;
+              saveState();
+              render();
+            });
+          });
+          document.querySelectorAll('.nivel-toggle').forEach(b => {
+            b.addEventListener('click', () => {
+              state.consoleNivel = b.dataset.nivel;
+              saveState();
+              render();
+            });
+          });
+          document.querySelectorAll('.substep-check').forEach(chk => {
+            chk.addEventListener('change', () => {
+              state.substepsDone[chk.dataset.subkey] = chk.checked;
+              saveState();
+              render();
+            });
+          });
+          const sunoInput = document.getElementById('sunoPromptInput');
+          if (sunoInput) {
+            sunoInput.addEventListener('input', () => {
+              const exp = getActiveExp();
+              exp.suno_prompt = sunoInput.value;
+              saveState();
+              const counter = document.getElementById('sunoCount');
+              counter.textContent = `${sunoInput.value.length} / 5000`;
+              counter.className = `font-mono font-bold ${sunoInput.value.length > 5000 ? 'text-rose-400' : 'text-emerald-400'}`;
+            });
+          }
+          document.querySelectorAll('.step-action-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const exp = getActiveExp();
+              const steps = state.consoleFlujo === 'A' ? FLUJO_A : FLUJO_B;
+              const allowed = state.consoleFlujo === 'B' ? ROUTE_MAP[state.consoleNivel] : null;
+              const visible = allowed ? steps.filter(s => allowed.includes(s.code)) : steps;
+              const currentIdx = visible.findIndex(s => s.code === exp.paso_codigo);
+              const targetIdx = parseInt(btn.dataset.idx, 10);
+              const targetStep = visible[targetIdx];
+
+              if (exp.paso_codigo === 'A3' && targetIdx > currentIdx && !(exp.captura_a3 || '').trim()) {
+                addEvent({
+                  expediente_id: exp.id,
+                  flujo: 'A',
+                  paso_codigo: 'A3',
+                  nivel: 'L3',
+                  freno: 'ROJO',
+                  rev_ficha: exp.rev,
+                  resumen: 'Bloqueo Rojo (ERR-008): intento de salir de A3 con captura vacía.',
+                  riesgo: 'ERR-008 prohíbe avanzar sin líneas propias del creador.'
+                });
+                saveState();
+                render();
+                showToast('Bloqueo Rojo (ERR-008): captura líneas en Paso 3 primero.');
+                return;
+              }
+
+              if (targetStep.code === exp.paso_codigo) {
+                const nextStep = visible[currentIdx + 1];
+                if (!nextStep) {
+                  addEvent({
+                    expediente_id: exp.id,
+                    flujo: state.consoleFlujo,
+                    paso_codigo: exp.paso_codigo,
+                    nivel: state.consoleNivel,
+                    freno: 'RESPETADO',
+                    rev_ficha: exp.rev,
+                    resumen: `Cierre de flujo ${state.consoleFlujo} completado en ${exp.paso_codigo}.`
+                  });
+                  saveState();
+                  render();
+                  showToast('Flujo completado y registrado en Bitácora.');
+                  return;
+                }
+                exp.paso_codigo = nextStep.code;
+                exp.rev += 1;
+                addEvent({
+                  expediente_id: exp.id,
+                  flujo: state.consoleFlujo,
+                  paso_codigo: nextStep.code,
+                  nivel: state.consoleNivel,
+                  freno: 'RESPETADO',
+                  rev_ficha: exp.rev,
+                  resumen: `Paso cerrado; avance ordenado a ${nextStep.code} (${nextStep.name}).`
+                });
+                saveState();
+                render();
+                showToast(`Avanzaste a ${nextStep.code}.`);
+                return;
+              }
+
+              if (currentIdx === -1 || targetIdx > currentIdx + 1) {
+                openAmbarModal(exp, targetStep);
+                return;
+              }
+
+              exp.paso_codigo = targetStep.code;
+              exp.rev += 1;
+              addEvent({
+                expediente_id: exp.id,
+                flujo: state.consoleFlujo,
+                paso_codigo: targetStep.code,
+                nivel: state.consoleNivel,
+                freno: 'RESPETADO',
+                rev_ficha: exp.rev,
+                resumen: `Movimiento válido a ${targetStep.code} (${targetStep.name}).`
+              });
+              saveState();
+              render();
+              showToast(`Ubicado en ${targetStep.code}.`);
+            });
+          });
+        }
+
+        if (state.activeTab === 'captura') {
+          const area = document.getElementById('capturaTextarea');
+          area.addEventListener('input', () => {
+            const exp = getActiveExp();
+            exp.captura_a3 = area.value;
+            saveState();
+            const hasText = area.value.trim().length > 0;
+            const adv = document.getElementById('btnAdvanceA4');
+            document.getElementById('capturaStatus').textContent = hasText ? 'Guardado localmente' : 'Caja vacía — ERR-008 bloquea avance';
+            adv.textContent = hasText ? 'Avanzar a Paso 4 (A4)' : 'Bloqueado (ERR-008)';
+            adv.className = `py-2.5 px-3 rounded-xl font-bold text-xs transition ${hasText ? 'bg-amber-500 hover:bg-amber-400 text-zinc-950' : 'bg-zinc-800/50 text-zinc-500 cursor-not-allowed border border-rose-500/30'}`;
+          });
+
+          document.getElementById('btnSaveA3').addEventListener('click', () => {
+            const exp = getActiveExp();
+            if (!(exp.captura_a3 || '').trim()) {
+              showToast('Escribe algunas líneas antes de asentar evento A3.');
+              return;
+            }
+            exp.rev += 1;
+            addEvent({
+              expediente_id: exp.id,
+              flujo: 'A',
+              paso_codigo: 'A3',
+              nivel: 'L3',
+              freno: 'RESPETADO',
+              rev_ficha: exp.rev,
+              resumen: `Captura en bruto guardada (${exp.captura_a3.trim().length} caracteres).`
+            });
+            saveState();
+            render();
+            showToast('Captura asentada en Bitácora.');
+          });
+
+          document.getElementById('btnAdvanceA4').addEventListener('click', () => {
+            const exp = getActiveExp();
+            if (!(exp.captura_a3 || '').trim()) {
+              showToast('Bloqueado por ERR-008: escribe tus líneas primero.');
+              return;
+            }
+            exp.paso_codigo = 'A4';
+            exp.rev += 1;
+            addEvent({
+              expediente_id: exp.id,
+              flujo: 'A',
+              paso_codigo: 'A4',
+              nivel: 'L3',
+              freno: 'RESPETADO',
+              rev_ficha: exp.rev,
+              resumen: 'Captura A3 validada; avance a Paso 4 (Profundidad Lírica).'
+            });
+            state.activeTab = 'consola';
+            saveState();
+            render();
+            showToast('Avanzaste a Paso 4 (A4).');
+          });
+        }
+
+        if (state.activeTab === 'expedientes') {
+          document.getElementById('btnNewExp').addEventListener('click', () => {
+            openModal(`
+              <div class="space-y-3">
+                <h3 class="text-sm font-bold text-white">Nuevo Expediente (J64-XXX)</h3>
+                <input id="newExpId" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Código (ej. J64-008)" />
+                <input id="newExpTitle" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Título de la obra" />
+                <input id="newExpAlbum" type="text" value="ALB-01" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Álbum" />
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button id="cancelNewExp" type="button" class="py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cancelar</button>
+                  <button id="confirmNewExp" type="button" class="py-2 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Crear</button>
+                </div>
+              </div>
+            `);
+            document.getElementById('cancelNewExp').addEventListener('click', closeModal);
+            document.getElementById('confirmNewExp').addEventListener('click', () => {
+              const id = document.getElementById('newExpId').value.trim().toUpperCase();
+              const titulo = document.getElementById('newExpTitle').value.trim();
+              const album = document.getElementById('newExpAlbum').value.trim() || 'ALB-01';
+              if (!id || !titulo) {
+                showToast('Completa código y título.');
+                return;
+              }
+              if (state.expedientes.some(e => e.id === id)) {
+                showToast('Ese código ya existe.');
+                return;
+              }
+              state.expedientes.unshift({
+                id, titulo, album, estado: 'ACTIVO', parent_id: '', rev: 1,
+                flujo: 'A', paso_codigo: 'A1', version_codigo: 'V0.1-INIT',
+                tesis: 'Por definir en Paso 2.', protegidos: 'ERR-001 a ERR-008',
+                captura_a3: '', suno_prompt: '', versiones: ['V0.1-INIT'], ultimo_evt: 'NUEVO'
+              });
+              state.activeExpedienteId = id;
+              addEvent({ expediente_id: id, flujo: 'A', paso_codigo: 'A1', nivel: 'L3', freno: 'RESPETADO', rev_ficha: 1, resumen: `Creación de expediente ${id} (${titulo}).` });
+              saveState();
+              closeModal();
+              render();
+              showToast(`Expediente ${id} creado.`);
+            });
+          });
+
+          document.querySelectorAll('.exp-select-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              state.activeExpedienteId = b.dataset.selectExp;
+              state.activeTab = 'hoy';
+              saveState();
+              render();
+              showToast(`Anclado ${b.dataset.selectExp}.`);
+            });
+          });
+
+          document.querySelectorAll('.exp-savever-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              const item = state.expedientes.find(e => e.id === b.dataset.saveverExp);
+              ensureExpFields(item);
+              const suggested = `V0.${item.versiones.length + 1}`;
+              openModal(`
+                <div class="space-y-3">
+                  <h3 class="text-sm font-bold text-white">Guardar Versión · ${escapeHtml(item.id)}</h3>
+                  <p class="text-xs text-zinc-400">Guarda una copia exacta de la letra, captura A3 y prompt Suno actuales.</p>
+                  <input id="newVerTag" type="text" value="${escapeHtml(suggested)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-white" placeholder="Ej. V0.3-CORO" />
+                  <div class="grid grid-cols-2 gap-2">
+                    <button id="cancelSaveVer" type="button" class="py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cancelar</button>
+                    <button id="confirmSaveVer" type="button" class="py-2 rounded-xl bg-emerald-500 text-xs font-bold text-zinc-950">Guardar</button>
+                  </div>
+                </div>
+              `);
+              document.getElementById('cancelSaveVer').addEventListener('click', closeModal);
+              document.getElementById('confirmSaveVer').addEventListener('click', () => {
+                const tag = document.getElementById('newVerTag').value.trim().toUpperCase();
+                if (!tag) { showToast('Escribe un nombre de versión.'); return; }
+                item.snapshots[tag] = {
+                  letra: item.letra || '',
+                  suno_prompt: item.suno_prompt || '',
+                  captura_a3: item.captura_a3 || '',
+                  tesis: item.tesis || ''
+                };
+                if (!item.versiones.includes(tag)) item.versiones.push(tag);
+                item.version_codigo = tag;
+                item.rev += 1;
+                addEvent({ expediente_id: item.id, flujo: item.flujo, paso_codigo: item.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Nueva versión ${tag} guardada con respaldo de texto.` });
+                saveState();
+                closeModal();
+                render();
+                showToast(`Versión ${tag} guardada.`);
+              });
+            });
+          });
+
+          document.querySelectorAll('.exp-rollback-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              const item = state.expedientes.find(e => e.id === b.dataset.rollbackExp);
+              openModal(`
+                <div class="space-y-3">
+                  <h3 class="text-sm font-bold text-white">Rollback de Puntero · ${escapeHtml(item.id)}</h3>
+                  <p class="text-xs text-zinc-400">Selecciona la versión a la que deseas apuntar (cero borrado: la actual se conserva).</p>
+                  <div class="space-y-1.5">
+                    ${item.versiones.map(v => `
+                      <button type="button" data-ver="${escapeHtml(v)}" class="pick-ver-btn w-full text-left px-3 py-2 rounded-xl border ${v === item.version_codigo ? 'bg-amber-500/15 border-amber-500 text-amber-300' : 'bg-zinc-950 border-zinc-800 text-zinc-200'} text-xs font-mono">
+                        ${escapeHtml(v)} ${v === item.version_codigo ? '(Vigente)' : ''}
+                      </button>
+                    `).join('')}
+                  </div>
+                  <button id="closeRollback" type="button" class="w-full py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cerrar</button>
+                </div>
+              `);
+              document.getElementById('closeRollback').addEventListener('click', closeModal);
+              document.querySelectorAll('.pick-ver-btn').forEach(vb => {
+                vb.addEventListener('click', () => {
+                  const targetV = vb.dataset.ver;
+                  ensureExpFields(item);
+                  item.snapshots[item.version_codigo] = {
+                    letra: item.letra || '',
+                    suno_prompt: item.suno_prompt || '',
+                    captura_a3: item.captura_a3 || '',
+                    tesis: item.tesis || ''
+                  };
+                  item.version_codigo = targetV;
+                  const snap = item.snapshots[targetV];
+                  if (snap) {
+                    item.letra = snap.letra || '';
+                    item.suno_prompt = snap.suno_prompt || '';
+                    item.captura_a3 = snap.captura_a3 || '';
+                    if (snap.tesis) item.tesis = snap.tesis;
+                  }
+                  item.rev += 1;
+                  addEvent({ expediente_id: item.id, flujo: 'B', paso_codigo: 'C10', nivel: 'L2', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Rollback a versión ${targetV} con restauración de texto.` });
+                  saveState();
+                  closeModal();
+                  render();
+                  showToast(`Restaurado a ${targetV}.`);
+                });
+              });
+            });
+          });
+
+          document.querySelectorAll('.exp-bifurcar-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              const item = state.expedientes.find(e => e.id === b.dataset.bifurcarExp);
+              const idA = item.id + 'A';
+              const idB = item.id + 'B';
+              if (state.expedientes.some(e => e.id === idA)) {
+                showToast('Este expediente ya tiene hijos A/B.');
+                return;
+              }
+              item.estado = 'BIFURCADO';
+              item.rev += 1;
+              state.expedientes.unshift(
+                { id: idB, titulo: `${item.titulo} [Hermana B]`, album: item.album, estado: 'ACTIVO', parent_id: item.id, rev: 1, flujo: 'A', paso_codigo: 'A3', version_codigo: 'V0.1-INIT', tesis: item.tesis, protegidos: item.protegidos, captura_a3: '', suno_prompt: '', versiones: ['V0.1-INIT'], ultimo_evt: 'BIF' },
+                { id: idA, titulo: `${item.titulo} [Hermana A]`, album: item.album, estado: 'ACTIVO', parent_id: item.id, rev: 1, flujo: 'A', paso_codigo: 'A3', version_codigo: 'V0.1-INIT', tesis: item.tesis, protegidos: item.protegidos, captura_a3: '', suno_prompt: '', versiones: ['V0.1-INIT'], ultimo_evt: 'BIF' }
+              );
+              addEvent({ expediente_id: item.id, flujo: 'A', paso_codigo: item.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Bifurcación hacia ${idA} y ${idB}. Padre marcado BIFURCADO.` });
+              saveState();
+              render();
+              showToast(`Bifurcado en ${idA} y ${idB}.`);
+            });
+          });
+
+          document.querySelectorAll('.exp-archivar-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              const item = state.expedientes.find(e => e.id === b.dataset.archivarExp);
+              openModal(`
+                <div class="space-y-3">
+                  <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold">ACCIÓN PROTEGIDA (CONSTITUCIÓN 00.1)</span>
+                  <h3 class="text-sm font-bold text-white">Archivar ${escapeHtml(item.id)} en 99</h3>
+                  <p class="text-xs text-zinc-300">Se moverá a estado <strong>ARCHIVADO</strong> sin borrar ningún evento ni versión previa. ¿Confirmas el impacto?</p>
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button id="cancelArchive" type="button" class="py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cancelar</button>
+                    <button id="confirmArchive" type="button" class="py-2 rounded-xl bg-rose-600 text-xs font-bold text-white">Confirmar Archivo</button>
+                  </div>
+                </div>
+              `);
+              document.getElementById('cancelArchive').addEventListener('click', closeModal);
+              document.getElementById('confirmArchive').addEventListener('click', () => {
+                item.estado = 'ARCHIVADO';
+                item.rev += 1;
+                addEvent({ expediente_id: item.id, tipo: 'GOBIERNO', flujo: 'B', paso_codigo: 'C10', nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Expediente ${item.id} archivado en 99 con doble confirmación.` });
+                saveState();
+                closeModal();
+                render();
+                showToast(`${item.id} archivado.`);
+              });
+            });
+          });
+        }
+
+        if (state.activeTab === 'reglas') {
+          document.querySelectorAll('.rfilter-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              ruleFilter = b.dataset.rfilter;
+              render();
+            });
+          });
+          document.getElementById('btnNewRule').addEventListener('click', () => {
+            openModal(`
+              <div class="space-y-3">
+                <h3 class="text-sm font-bold text-white">Nueva Regla Anti-Errores</h3>
+                <select id="newRuleScope" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white">
+                  <option value="GLOBAL">GLOBAL (Todo el estudio)</option>
+                  <option value="ALBUM">ALBUM (Obra Gris)</option>
+                  <option value="OBRA">OBRA (Expediente actual)</option>
+                </select>
+                <textarea id="newRuleText" rows="3" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Describe la regla preventiva..."></textarea>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="cancelNewRule" type="button" class="py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cancelar</button>
+                  <button id="saveNewRule" type="button" class="py-2 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Guardar</button>
+                </div>
+              </div>
+            `);
+            document.getElementById('cancelNewRule').addEventListener('click', closeModal);
+            document.getElementById('saveNewRule').addEventListener('click', () => {
+              const scope = document.getElementById('newRuleScope').value;
+              const text = document.getElementById('newRuleText').value.trim();
+              if (!text) { showToast('Escribe el texto de la regla.'); return; }
+              const nextNum = String(state.reglas.length + 1).padStart(3, '0');
+              const newId = `ERR-${nextNum}`;
+              const exp = getActiveExp();
+              const scopeId = scope === 'GLOBAL' ? 'ALL' : scope === 'ALBUM' ? exp.album : exp.id;
+              state.reglas.unshift({
+                id: newId,
+                alcance_tipo: scope,
+                alcance_id: scopeId,
+                estado: 'ACTIVA',
+                vigente_desde: nowISO().slice(0, 10),
+                sustituye_a: '',
+                texto: text
+              });
+              addEvent({ expediente_id: exp.id, tipo: 'GOBIERNO', flujo: 'A', paso_codigo: exp.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: exp.rev, resumen: `Nueva regla ${newId} creada (${scope}: ${scopeId}).` });
+              saveState();
+              closeModal();
+              render();
+              showToast(`Regla ${newId} agregada.`);
+            });
+          });
+        }
+
+        if (state.activeTab === 'bitacora') {
+          document.getElementById('logExpSelect').addEventListener('change', (e) => {
+            logFilterExp = e.target.value;
+            render();
+          });
+          document.getElementById('logFrenoSelect').addEventListener('change', (e) => {
+            logFilterFreno = e.target.value;
+            render();
+          });
+          const importInput = document.getElementById('inputImportJson');
+          document.getElementById('btnImportJson').addEventListener('click', () => importInput.click());
+          importInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                const data = JSON.parse(reader.result);
+                if (!Array.isArray(data.expedientes) || !Array.isArray(data.reglas) || !Array.isArray(data.eventos)) {
+                  showToast('El archivo JSON no tiene el formato J64-OS.');
+                  return;
+                }
+                state.expedientes = data.expedientes.map(ensureExpFields);
+                state.reglas = data.reglas;
+                state.eventos = data.eventos;
+                if (state.expedientes.length && !state.expedientes.some(x => x.id === state.activeExpedienteId)) {
+                  state.activeExpedienteId = state.expedientes[0].id;
+                }
+                saveState();
+                render();
+                showToast('Respaldo JSON importado.');
+              } catch (err) {
+                showToast('Error al leer el archivo JSON.');
+              }
+            };
+            reader.readAsText(file);
+          });
+          document.getElementById('btnExportJson').addEventListener('click', () => {
+            const payload = JSON.stringify({ expedientes: state.expedientes, reglas: state.reglas, eventos: state.eventos }, null, 2);
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `j64-os-respaldo-${nowISO().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo JSON descargado.');
+          });
+        }
+      }
+
+      function render() {
+        const main = document.getElementById('appMain');
+        if (state.activeTab === 'hoy') main.innerHTML = renderHoy();
+        else if (state.activeTab === 'consola') main.innerHTML = renderConsola();
+        else if (state.activeTab === 'captura') main.innerHTML = renderCaptura();
+        else if (state.activeTab === 'expedientes') main.innerHTML = renderExpedientes();
+        else if (state.activeTab === 'reglas') main.innerHTML = renderReglas();
+        else if (state.activeTab === 'bitacora') main.innerHTML = renderBitacora();
+
+        renderNav();
+        updateSyncBadge();
+        bindTabEvents();
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
