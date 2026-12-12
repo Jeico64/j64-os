@@ -38,7 +38,7 @@
     /* Diff Visual */
     .diff-add { background-color: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-left: 2px solid #10b981; padding-left: 6px; }
     .diff-del { background-color: rgba(244, 63, 94, 0.16); color: #fda4af; border-left: 2px solid #f43f5e; padding-left: 6px; text-decoration: line-through; }
-    .diff-eq  { color: #a1a1aa; padding-left: 8px; }
+    .diff-eq { color: #a1a1aa; padding-left: 8px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 pb-20">
@@ -60,6 +60,10 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnGlobalAlerts" type="button" title="Centro de Alertas en Vivo" aria-label="Centro de Alertas" class="relative px-2 h-8 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-rose-500/50 text-xs font-bold text-zinc-300 flex items-center gap-1 transition">
+          <span>⚠️</span>
+          <span id="globalAlertCount" class="font-mono text-[11px]">0</span>
+        </button>
         <button id="btnMetronomeOpen" type="button" title="Metrónomo" aria-label="Metrónomo" class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 text-xs font-bold text-amber-300 flex items-center justify-center transition">⏱️</button>
         <button id="btnConnections" type="button" title="Conexiones Google y APIs" aria-label="Conexiones Google y APIs" class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-bold text-zinc-300 flex items-center justify-center transition">⚙️</button>
         <button id="btnTabHelp" type="button" title="Ayuda" aria-label="Ayuda de esta pantalla" class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-bold text-zinc-300 flex items-center justify-center transition">?</button>
@@ -117,6 +121,12 @@
     </div>
   </div>
 
+  <!-- Live Alert Pill (Transversal en toda la app) -->
+  <button id="liveAlertPill" type="button" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-rose-950/95 border border-rose-500/60 text-xs font-semibold text-rose-100 shadow-2xl flex items-center gap-2 max-w-[92vw] transition hover:border-amber-400">
+    <span class="w-2 h-2 rounded-full bg-rose-400 animate-ping shrink-0"></span>
+    <span id="liveAlertPillText" class="truncate">Nueva alerta detectada — Tocar para revisar</span>
+  </button>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shadow-lg"></div>
 
@@ -126,7 +136,6 @@
       const API_CFG_KEY = 'j64_os_api_cfg';
       const GOOGLE_CLIENT_ID = '785702466169-nos7b57feenon0e3lkjl283t34n556q9.apps.googleusercontent.com';
       const MASTER_SHEET_ID = '1fNXs7mTZ-I8A8W7FhqQd-dTyAMEHHwLyE42ShtkBlxM';
-      // Scope ampliado a drive.file para guardar / actualizar Docs desde J64-OS
       const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file';
       let googleAccessToken = null;
       let tokenClient = null;
@@ -180,7 +189,7 @@
         activeExpedienteId: 'J64-007A',
         consoleFlujo: 'A',
         consoleNivel: 'L3',
-        obrasFilter: 'TODAS', // TODAS | ALBUMES | SUELTAS
+        obrasFilter: 'TODAS',
         substepsDone: {},
         albumes: [
           {
@@ -216,7 +225,8 @@
             letra: '',
             suno_prompt: 'Spanish male vocals, intimate baritone-tenor in verses shifting to raw emotional chest belt in choruses, Dark Alternative Rock Ballad, 86 BPM, 4/4, D minor, clean electric guitar arpeggios, abrupt 2-beat dead stop before choruses',
             versiones: ['V0.1-INIT', 'V0.2-BIF'],
-            ultimo_evt: 'EVT-0015'
+            ultimo_evt: 'EVT-0015',
+            alertas_ignoradas: []
           },
           {
             id: 'J64-007B',
@@ -237,7 +247,8 @@
             letra: '',
             suno_prompt: '',
             versiones: ['V0.1-INIT'],
-            ultimo_evt: 'EVT-0016'
+            ultimo_evt: 'EVT-0016',
+            alertas_ignoradas: []
           },
           {
             id: 'J64-001',
@@ -258,7 +269,8 @@
             letra: '',
             suno_prompt: 'Spanish male baritone-tenor vocals, Melodic Pop-Punk, 128 BPM, 4/4, crisp palm-muted guitars, explosive chorus',
             versiones: ['V1.0', 'V2.0'],
-            ultimo_evt: 'EVT-0003'
+            ultimo_evt: 'EVT-0003',
+            alertas_ignoradas: []
           },
           {
             id: 'J64-003',
@@ -279,7 +291,8 @@
             letra: '',
             suno_prompt: 'Spanish male vocals, Alternative Rock, 136 BPM, 4/4, B major',
             versiones: ['V1.0-MAES'],
-            ultimo_evt: 'EVT-0003'
+            ultimo_evt: 'EVT-0003',
+            alertas_ignoradas: []
           },
           {
             id: 'J64-002',
@@ -300,7 +313,8 @@
             letra: '',
             suno_prompt: '',
             versiones: ['V1.0-MAES', 'V1.2-SIM'],
-            ultimo_evt: 'EVT-0007'
+            ultimo_evt: 'EVT-0007',
+            alertas_ignoradas: []
           },
           {
             id: 'J64-007',
@@ -321,7 +335,8 @@
             letra: '',
             suno_prompt: '',
             versiones: ['V0.1-PADRE'],
-            ultimo_evt: 'EVT-0013'
+            ultimo_evt: 'EVT-0013',
+            alertas_ignoradas: []
           }
         ],
         reglas: [
@@ -343,12 +358,12 @@
       };
 
       const TAB_HELP = {
-        hoy: { title: 'Hoy · Portada diaria', desc: 'Elige la canción activa, edita la Brújula (tesis y candados), usa Modo Focus, dicta por voz, mide sílabas, detecta clichés o sincroniza con Drive.' },
+        hoy: { title: 'Hoy · Portada diaria', desc: 'Elige la canción activa, edita la Brújula (tesis y candados), usa Modo Focus, dicta por voz, mide sílabas, resuelve alertas interactivas o sincroniza con Drive.' },
         consola: { title: 'Consola · Mapa de pasos', desc: 'Flujo A (A1-A10) crea una canción desde cero; Flujo B (C1-C10) corrige una ya hecha. Toca un paso para escribir su letra o notas y avanzar.' },
         captura: { title: 'Paso 3 · Captura en bruto', desc: 'Bloc libre con dictado por voz continuo para soltar tus primeras líneas sin filtro. Hasta que escribas algo aquí (ERR-008), el sistema bloquea avanzar a A4.' },
         expedientes: { title: 'Obras y Álbumes · Ficha completa', desc: 'Administra Álbumes/Proyectos (ALB-XX) y Canciones Sueltas, abre la Ficha de Obra con sub-pestañas, guarda versiones, compara cambios (Diff) en Rollback o bifurca obras.' },
         reglas: { title: 'Reglas · Base Anti-Errores', desc: 'Criterios que todas las IAs deben respetar. Incluye sincronización real con Google Sheets para traer o actualizar tus reglas ERR-XXX.' },
-        bitacora: { title: 'Bitácora · Historial y respaldo', desc: 'Registro de cada avance o alerta del semáforo. Puedes descargar un respaldo JSON o importar uno guardado.' }
+        bitacora: { title: 'Bitácora · Historial y respaldo', desc: 'Registro de cada avance, alerta justificada o freno del semáforo. Puedes descargar un respaldo JSON o importar uno guardado.' }
       };
 
       function ensureAlbumFields(alb) {
@@ -373,6 +388,7 @@
         if (!exp.notas_pasos || typeof exp.notas_pasos !== 'object') exp.notas_pasos = {};
         if (!exp.snapshots || typeof exp.snapshots !== 'object') exp.snapshots = {};
         if (!Array.isArray(exp.versiones)) exp.versiones = [exp.version_codigo || 'V0.1-INIT'];
+        if (!Array.isArray(exp.alertas_ignoradas)) exp.alertas_ignoradas = [];
         if (!exp.snapshots[exp.version_codigo]) {
           exp.snapshots[exp.version_codigo] = {
             letra: exp.letra || '',
@@ -438,8 +454,9 @@
       let logFilterExp = 'TODOS';
       let logFilterFreno = 'TODOS';
       let selectedFichaExpId = null;
-      let fichaSubTab = 'datos'; // datos | letra | versiones
+      let fichaSubTab = 'datos';
       let selectedAlbumId = null;
+      let lastKnownAlertCount = 0;
 
       function saveState() {
         try {
@@ -519,18 +536,10 @@
       const VOWELS_ALL = new Set(['a','e','i','o','u','á','é','í','ó','ú','ü']);
       const ACCENTED_VOWELS = new Set(['á','é','í','ó','ú']);
 
-      function isVowel(ch) {
-        return VOWELS_ALL.has((ch || '').toLowerCase());
-      }
-      function isStrong(ch) {
-        return VOWELS_STRONG.has((ch || '').toLowerCase());
-      }
-      function isWeak(ch) {
-        return VOWELS_WEAK.has((ch || '').toLowerCase());
-      }
-      function hasAccent(ch) {
-        return ACCENTED_VOWELS.has((ch || '').toLowerCase());
-      }
+      function isVowel(ch) { return VOWELS_ALL.has((ch || '').toLowerCase()); }
+      function isStrong(ch) { return VOWELS_STRONG.has((ch || '').toLowerCase()); }
+      function isWeak(ch) { return VOWELS_WEAK.has((ch || '').toLowerCase()); }
+      function hasAccent(ch) { return ACCENTED_VOWELS.has((ch || '').toLowerCase()); }
 
       function syllabifyWord(rawWord) {
         const clean = rawWord.toLowerCase().replace(/[^a-záéíóúüñ]/g, '');
@@ -541,7 +550,6 @@
         let syllables = [];
         let start = 0;
 
-        // Encontrar núcleos vocálicos
         let nuclei = [];
         let i = 0;
         while (i < n) {
@@ -551,7 +559,6 @@
             while (vEnd + 1 < n && isVowel(chars[vEnd + 1])) {
               const c1 = chars[vEnd];
               const c2 = chars[vEnd + 1];
-              // Hiato: dos fuertes o débil tónica + fuerte o fuerte + débil tónica
               const isHiatus =
                 (isStrong(c1) && isStrong(c2)) ||
                 (isWeak(c1) && hasAccent(c1) && isStrong(c2)) ||
@@ -566,8 +573,7 @@
           }
         }
 
-        if (nuclei.length === 0) return [clean];
-        if (nuclei.length === 1) return [clean];
+        if (nuclei.length <= 1) return [clean];
 
         for (let k = 0; k < nuclei.length - 1; k++) {
           const cur = nuclei[k];
@@ -605,9 +611,9 @@
         if (stressedIdx === -1) {
           const lastChar = wordClean.slice(-1);
           if (/[aeiouáéíóúns]/.test(lastChar)) {
-            stressedIdx = syls.length - 2; // grave/llana
+            stressedIdx = syls.length - 2;
           } else {
-            stressedIdx = syls.length - 1; // aguda
+            stressedIdx = syls.length - 1;
           }
         }
         const fromEnd = syls.length - 1 - stressedIdx;
@@ -638,7 +644,6 @@
           if (i < wordData.length - 1) {
             const nxt = wordData[i + 1];
             const endsWithVowel = /[aeiouáéíóúü]$/.test(cur.clean);
-            // La 'h' muda permite sinalefa excepto si sigue vocal tónica fuerte o 'y' consonántica
             const startsWithVowel = /^(h?[aeiouáéíóúü])/.test(nxt.clean) && !/^(hue|hui|hie|hia)/.test(nxt.clean);
             const isYConj = cur.clean === 'y' || nxt.clean === 'y';
             if ((endsWithVowel || cur.clean === 'y') && (startsWithVowel || isYConj)) {
@@ -669,7 +674,8 @@
 
       function openSyllableAnalyzerModal(exp) {
         const sourceText = (exp.letra || '').trim() || (exp.captura_a3 || '').trim();
-        const lines = sourceText.split('\n');
+        const lines = sourceText.split('
+');
         const analyzed = lines.map(l => analyzeVerse(l)).filter(Boolean);
 
         openModal(`
@@ -710,7 +716,7 @@
         running: false,
         bpm: 110,
         beatsPerBar: 4,
-        sound: 'wood', // wood | click | beep
+        sound: 'wood',
         currentBeat: 0,
         timerId: null,
         audioCtx: null,
@@ -909,6 +915,7 @@
           const cur = getActiveExp();
           cur.bpm = metroState.bpm;
           saveState();
+          render();
           showToast(`BPM ${metroState.bpm} guardado en ${cur.id}.`);
         });
         document.getElementById('metroToggleBtn').addEventListener('click', () => {
@@ -976,7 +983,9 @@
           if (!clean) return;
           const ta = document.getElementById(targetTextareaId);
           if (ta) {
-            const sep = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
+            const sep = ta.value && !ta.value.endsWith('
+') ? '
+' : '';
             ta.value = ta.value + sep + clean;
             ta.dispatchEvent(new Event('input'));
           }
@@ -989,7 +998,6 @@
 
         rec.onend = () => {
           if (activeDictationTarget === targetTextareaId && activeRecognition === rec) {
-            // Reinicio continuo mientras el usuario no lo detenga
             try { rec.start(); } catch (err) {
               activeRecognition = null;
               activeDictationTarget = null;
@@ -1010,60 +1018,292 @@
       }
 
       /* =========================================================================
-         4. DETECTOR DE CLICHÉS (ERR-001) Y BUSCADOR DE RIMAS
+         4. MOTOR TRANSVERSAL DE ALERTAS INTERACTIVAS + SINTONÍA + RESOLUCIÓN
          ========================================================================= */
       const CLICHE_PATTERNS = [
-        { pattern: /\b(muero por ti|me muero sin ti)\b/gi, motivo: 'Melodrama juvenil genérico (ERR-001)' },
-        { pattern: /\b(eres mi todo|mi media naranja|princesa|mi reina)\b/gi, motivo: 'Lugar común romántico gastado (ERR-001)' },
-        { pattern: /\b(corazón roto|mil pedazos|sangra el corazón)\b/gi, motivo: 'Imagen abstracta y repetida (ERR-001)' },
-        { pattern: /\b(loco de amor|locamente enamorado|amor eterno|para siempre juntos)\b/gi, motivo: 'Promesa cliché sin escena física (ERR-001)' },
-        { pattern: /\b(lágrimas de sangre|lloraré por ti|mar de lágrimas)\b/gi, motivo: 'Interjección melodramática (ERR-003)' },
-        { pattern: /\b(troca)\b/gi, motivo: 'Vocabulario vetado por criterio del estudio' },
-        { pattern: /\b(oh+|yeah|baby|nena)\b/gi, motivo: 'Muletilla/interjección teatral (ERR-003)' },
-        { pattern: /\b(estrella fugaz|luz de mi vida|sol de mi mañana)\b/gi, motivo: 'Metáfora gastada; usar fenómeno físico concreto (ERR-006)' }
+        { code: 'ERR-001', pattern: /(muero por ti|me muero sin ti)/gi, motivo: 'Melodrama juvenil genérico', sugerencias: ['no me alcanza el aire cuando no estás', 'me pesa el cuarto vacío', 'te sigo buscando en cada esquina'] },
+        { code: 'ERR-001', pattern: /(eres mi todo|mi media naranja|princesa|mi reina)/gi, motivo: 'Lugar común romántico gastado', sugerencias: ['eres lo único que no suelto', 'eres el centro de este ruido', 'sigues siendo mi punto débil'] },
+        { code: 'ERR-001', pattern: /(corazón roto|mil pedazos|sangra el corazón)/gi, motivo: 'Imagen abstracta y repetida', sugerencias: ['el pecho apretado desde ayer', 'me dejaste hecho escombro', 'no me queda ni un pedazo entero'] },
+        { code: 'ERR-001', pattern: /(loco de amor|locamente enamorado|amor eterno|para siempre juntos)/gi, motivo: 'Promesa cliché sin escena física', sugerencias: ['sin fecha de caducidad', 'quedándome aunque duela', 'apostando todo a esta mesa'] },
+        { code: 'ERR-003', pattern: /(lágrimas de sangre|lloraré por ti|mar de lágrimas)/gi, motivo: 'Interjección melodramática', sugerencias: ['con los ojos secos de tanto pensar', 'tragándome el nudo en la garganta', 'sin gastar una sola gota más'] },
+        { code: 'VETO', pattern: /(troca)/gi, motivo: 'Vocabulario vetado por criterio del estudio', sugerencias: ['camioneta', 'carro', 'pickup'] },
+        { code: 'ERR-003', pattern: /(oh+|yeah|baby|nena)/gi, motivo: 'Muletilla/interjección teatral', sugerencias: ['mira', 'dime', '(quitar muletilla y dejar pausa)'] },
+        { code: 'ERR-006', pattern: /(estrella fugaz|luz de mi vida|sol de mi mañana)/gi, motivo: 'Metáfora gastada; usar fenómeno físico concreto', sugerencias: ['luz cruda que entra por la persiana', 'reflejo frío en el cristal', 'foco encendido en el cuarto vacío'] }
       ];
 
-      function openClicheAndRhymeModal(exp) {
-        const text = (exp.letra || '').trim() || (exp.captura_a3 || '').trim();
-        let hits = [];
-        CLICHE_PATTERNS.forEach(item => {
-          const matches = text.match(item.pattern);
-          if (matches) {
-            matches.forEach(m => hits.push({ phrase: m, motivo: item.motivo }));
+      function scanAlertsForExp(exp) {
+        ensureExpFields(exp);
+        const rawText = (exp.letra || '').trim() || (exp.captura_a3 || '').trim();
+        const lines = rawText.split('
+');
+        const activeAlerts = [];
+        const ignoredAlerts = [];
+        const ignoredList = exp.alertas_ignoradas || [];
+
+        const isIgnored = (sig) => ignoredList.find(item => item.signature === sig);
+
+        lines.forEach((lineText, lineIdx) => {
+          const trimmed = lineText.trim();
+          if (!trimmed || /^\[.*\]$/.test(trimmed)) return;
+
+          // 1. Patrones de clichés / muletillas / vetos
+          CLICHE_PATTERNS.forEach(rule => {
+            const regex = new RegExp(rule.pattern.source, rule.pattern.flags);
+            let m;
+            let occ = 0;
+            while ((m = regex.exec(lineText)) !== null) {
+              occ++;
+              const phrase = m[0];
+              const sig = `${rule.code}|L${lineIdx}|${phrase.toLowerCase()}|#${occ}`;
+              const ignoredObj = isIgnored(sig);
+              const alertObj = {
+                id: sig,
+                signature: sig,
+                code: rule.code,
+                type: 'cliche',
+                phrase,
+                motivo: rule.motivo,
+                lineIdx,
+                lineText,
+                sugerencias: rule.sugerencias || [],
+                ignoredInfo: ignoredObj || null
+              };
+              if (ignoredObj) ignoredAlerts.push(alertObj);
+              else activeAlerts.push(alertObj);
+            }
+          });
+
+          // 2. Alertas de etiquetas Suno / formato (mayúsculas sostenidas o guiones internos)
+          if (/[A-ZÁÉÍÓÚÑ]{4,}/.test(trimmed) && !/^\[.*\]$/.test(trimmed)) {
+            const sig = `SUNO-FMT|L${lineIdx}|MAYUS`;
+            const ignoredObj = isIgnored(sig);
+            const alertObj = {
+              id: sig,
+              signature: sig,
+              code: 'SUNO',
+              type: 'suno_fmt',
+              phrase: trimmed.match(/[A-ZÁÉÍÓÚÑ]{4,}/)[0],
+              motivo: 'Mayúsculas sostenidas pueden forzar gritos o cortes en Suno v6',
+              lineIdx,
+              lineText,
+              sugerencias: [lineText.toLowerCase()],
+              ignoredInfo: ignoredObj || null
+            };
+            if (ignoredObj) ignoredAlerts.push(alertObj);
+            else activeAlerts.push(alertObj);
           }
         });
 
-        // También detectar palabras repetidas excesivamente (>= 4 veces, > 3 letras)
-        const words = text.toLowerCase().replace(/[^a-záéíóúüñ\s]/g, '').split(/\s+/).filter(w => w.length > 3);
+        // 3. Palabras frecuentes (>= 4 veces) como alertas accionables
+        const words = rawText.toLowerCase().replace(/[^a-záéíóúüñ\s]/g, '').split(/\s+/).filter(w => w.length > 3);
         const freq = {};
         words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
-        const repeated = Object.entries(freq).filter(([_, c]) => c >= 4).sort((a, b) => b[1] - a[1]);
+        const repeated = Object.entries(freq)
+          .filter(([_, c]) => c >= 4)
+          .sort((a, b) => b[1] - a[1]);
+
+        repeated.forEach(([word, count]) => {
+          const sig = `REP|${word}|${count}`;
+          const ignoredObj = isIgnored(sig);
+          const firstLineIdx = lines.findIndex(l => new RegExp(`\b${word}\b`, 'i').test(l));
+          const alertObj = {
+            id: sig,
+            signature: sig,
+            code: 'REP',
+            type: 'repetition',
+            phrase: `${word} (${count}x)`,
+            rawWord: word,
+            count,
+            motivo: `Repetición léxica excesiva (${count} apariciones en la obra)`,
+            lineIdx: firstLineIdx >= 0 ? firstLineIdx : 0,
+            lineText: firstLineIdx >= 0 ? lines[firstLineIdx] : '',
+            sugerencias: [],
+            ignoredInfo: ignoredObj || null
+          };
+          if (ignoredObj) ignoredAlerts.push(alertObj);
+          else activeAlerts.push(alertObj);
+        });
+
+        return { activeAlerts, ignoredAlerts, repeated, lines };
+      }
+
+      function refreshGlobalAlertIndicators(notifyIfNew = false) {
+        const exp = getActiveExp();
+        if (!exp) return;
+        const { activeAlerts } = scanAlertsForExp(exp);
+        const count = activeAlerts.length;
+
+        const badgeBtn = document.getElementById('btnGlobalAlerts');
+        const countEl = document.getElementById('globalAlertCount');
+        if (badgeBtn && countEl) {
+          countEl.textContent = String(count);
+          badgeBtn.className = count > 0
+            ? 'relative px-2 h-8 rounded-lg bg-rose-500/15 border border-rose-500/50 hover:border-amber-400 text-xs font-bold text-rose-300 flex items-center gap-1 transition'
+            : 'relative px-2 h-8 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-bold text-zinc-400 flex items-center gap-1 transition';
+        }
+
+        const pill = document.getElementById('liveAlertPill');
+        const pillText = document.getElementById('liveAlertPillText');
+        if (pill && pillText) {
+          if (notifyIfNew && count > lastKnownAlertCount && count > 0) {
+            const latest = activeAlerts[activeAlerts.length - 1];
+            pillText.textContent = `Alerta ${latest.code}: "${latest.phrase}" (L${latest.lineIdx + 1}) — Tocar para resolver`;
+            pill.classList.remove('hidden');
+            clearTimeout(window.__pillTimer);
+            window.__pillTimer = setTimeout(() => pill.classList.add('hidden'), 6500);
+          } else if (count === 0) {
+            pill.classList.add('hidden');
+          }
+        }
+        lastKnownAlertCount = count;
+      }
+
+      function applyLineMutation(exp, lineIdx, newLineText, logSummary) {
+        ensureExpFields(exp);
+        const useLetra = (exp.letra || '').trim().length > 0;
+        const baseText = useLetra ? exp.letra : (exp.captura_a3 || '');
+        const lines = baseText.split('
+');
+        if (lineIdx < 0 || lineIdx >= lines.length) return;
+
+        if (useLetra) {
+          pushUndoSnapshot(exp, exp.letra, 'Corrección de alerta');
+        }
+        if (newLineText === null) {
+          lines.splice(lineIdx, 1);
+        } else {
+          lines[lineIdx] = newLineText;
+        }
+        const updated = lines.join('
+');
+        if (useLetra) exp.letra = updated;
+        else exp.captura_a3 = updated;
+
+        exp.rev += 1;
+        addEvent({
+          expediente_id: exp.id,
+          flujo: exp.flujo || 'A',
+          paso_codigo: exp.paso_codigo,
+          nivel: state.consoleNivel,
+          freno: 'RESPETADO',
+          agente: 'JEYCO',
+          rev_ficha: exp.rev,
+          resumen: logSummary
+        });
+        saveState();
+        refreshGlobalAlertIndicators(false);
+      }
+
+      function openClicheAndRhymeModal(exp, focusAlertIdx = null) {
+        ensureExpFields(exp);
+        const scan = scanAlertsForExp(exp);
+        const { activeAlerts, ignoredAlerts, repeated } = scan;
 
         openModal(`
-          <div class="space-y-4 max-h-[82vh] overflow-y-auto pr-1">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-white">🔍 Detector ERR-001 & Rimas</h3>
+          <div class="space-y-4 max-h-[84vh] overflow-y-auto pr-1">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">🔍 Centro Interactivo de Alertas & Rimas</h3>
+                <p class="text-[11px] text-zinc-400">Toca cualquier alerta para dar contexto (sintonía) o resolverla ahí mismo</p>
+              </div>
               <button id="closeClicheModal" type="button" class="text-xs text-zinc-400 hover:text-white px-2 py-1">Cerrar</button>
             </div>
 
-            <!-- Detector de Clichés -->
-            <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-amber-300">Auditoría Anti-Clichés (ERR-001 / ERR-003)</span>
-                <span class="text-[10px] px-2 py-0.5 rounded font-bold ${hits.length ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/15 text-emerald-400'}">${hits.length} alerta(s)</span>
+            <!-- Detector Interactivo -->
+            <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-300">Auditoría Anti-Clichés & Criterio</span>
+                <div class="flex items-center gap-1.5">
+                  ${ignoredAlerts.length ? `<span class="text-[10px] px-2 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-400">${ignoredAlerts.length} justificada(s)</span>` : ''}
+                  <span class="text-[10px] px-2 py-0.5 rounded font-bold ${activeAlerts.length ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/15 text-emerald-400'}">${activeAlerts.length} alerta(s)</span>
+                </div>
               </div>
-              ${hits.length === 0 ? `
-                <p class="text-xs text-emerald-400">✓ Limpio: no se detectaron clichés juveniles ni términos vetados en tu letra actual.</p>
+
+              ${activeAlerts.length === 0 ? `
+                <p class="text-xs text-emerald-400">✓ Limpio: no hay alertas pendientes en tu letra actual.</p>
               ` : `
-                <div class="space-y-1.5">
-                  ${hits.map(h => `
-                    <div class="text-xs bg-rose-500/10 border border-rose-500/30 rounded-lg p-2">
-                      <span class="font-bold text-rose-300">"${escapeHtml(h.phrase)}"</span>
-                      <span class="text-zinc-300"> — ${escapeHtml(h.motivo)}</span>
-                    </div>
-                  `).join('')}
+                <div class="space-y-2" id="interactiveAlertsList">
+                  ${activeAlerts.map((al, idx) => {
+                    const isOpen = focusAlertIdx === idx;
+                    return `
+                      <div class="border ${isOpen ? 'border-amber-500/70 bg-zinc-900' : 'border-rose-500/35 bg-rose-500/10'} rounded-xl overflow-hidden transition">
+                        <button type="button" data-alidx="${idx}" class="alert-accordion-btn w-full text-left p-2.5 flex items-center justify-between gap-2">
+                          <div class="text-xs min-w-0">
+                            <span class="font-bold text-rose-300">"${escapeHtml(al.phrase)}"</span>
+                            <span class="text-zinc-300"> — ${escapeHtml(al.motivo)} (${escapeHtml(al.code)})</span>
+                            <div class="text-[10px] text-zinc-400 truncate mt-0.5">Verso ${al.lineIdx + 1}: ${escapeHtml(al.lineText)}</div>
+                          </div>
+                          <span class="text-xs text-amber-300 font-bold shrink-0">${isOpen ? '▲' : '▼'}</span>
+                        </button>
+
+                        <div id="alertDrawer_${idx}" class="${isOpen ? '' : 'hidden'} p-3 pt-2 border-t border-zinc-800/90 bg-zinc-950/90 space-y-3">
+                          <!-- Fase 1: Sintonía / Contexto del Creador -->
+                          <div class="space-y-1.5">
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-400">1. Sintonía · ¿Es intencional o recurso artístico?</span>
+                            <div class="flex gap-1.5">
+                              <input id="justifyNote_${idx}" type="text" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-emerald-500" placeholder="Tu contexto (ej. es remate rítmico del coro)" />
+                              <button type="button" data-justifyidx="${idx}" class="alert-justify-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[11px] font-bold text-emerald-300 shrink-0">Es intencional ✓</button>
+                            </div>
+                          </div>
+
+                          <!-- Fase 2: Soluciones directas si es error involuntario -->
+                          <div class="space-y-2 pt-2 border-t border-zinc-800/70">
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-300">2. Si fue involuntario · Soluciones rápidas</span>
+
+                            ${al.sugerencias && al.sugerencias.length ? `
+                              <div class="flex flex-wrap gap-1.5">
+                                ${al.sugerencias.map(sug => `
+                                  <button type="button" data-subidx="${idx}" data-subval="${escapeHtml(sug)}" class="alert-quick-sub px-2 py-1 rounded-lg bg-zinc-800 hover:bg-amber-500 hover:text-zinc-950 text-[11px] font-medium text-zinc-200 transition">
+                                    Cambiar a: "${escapeHtml(sug)}"
+                                  </button>
+                                `).join('')}
+                              </div>
+                            ` : ''}
+
+                            <div class="grid grid-cols-2 gap-1.5">
+                              <button type="button" data-stripidx="${idx}" class="alert-strip-btn py-1.5 px-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-rose-300">
+                                ✂️ Quitar "${escapeHtml(al.rawWord || al.phrase)}"
+                              </button>
+                              <button type="button" data-aioptidx="${idx}" class="alert-ai-opt-btn py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] font-bold text-amber-300">
+                                ✨ 3 opciones con IA
+                              </button>
+                            </div>
+
+                            <div id="alertAiOptions_${idx}" class="hidden space-y-1.5 bg-zinc-900 border border-zinc-800 rounded-lg p-2"></div>
+
+                            <!-- Edición directa del verso in-situ -->
+                            <div class="space-y-1 pt-1">
+                              <label class="block text-[10px] text-zinc-400">Editar verso ${al.lineIdx + 1} directamente:</label>
+                              <div class="flex gap-1.5">
+                                <input id="editLineInput_${idx}" type="text" value="${escapeHtml(al.lineText)}" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500" />
+                                <button type="button" data-savelineidx="${idx}" class="alert-saveline-btn px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[11px] font-bold text-zinc-950 shrink-0">Aplicar</button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
                 </div>
               `}
+
+              ${ignoredAlerts.length ? `
+                <details class="pt-1">
+                  <summary class="text-[11px] text-emerald-400 cursor-pointer select-none">Ver ${ignoredAlerts.length} alerta(s) justificadas por ti (Sintonía)</summary>
+                  <div class="space-y-1.5 mt-2">
+                    ${ignoredAlerts.map((ig, igIdx) => `
+                      <div class="flex items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-2 text-[11px]">
+                        <div class="min-w-0">
+                          <span class="font-bold text-emerald-300">"${escapeHtml(ig.phrase)}"</span>
+                          <span class="text-zinc-300"> — ${escapeHtml(ig.ignoredInfo.note || 'Marcado como intencional')}</span>
+                        </div>
+                        <button type="button" data-restoreig="${igIdx}" class="restore-ignored-btn text-[10px] text-amber-300 underline shrink-0">Reactivar</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                </details>
+              ` : ''}
+
               ${repeated.length ? `
                 <p class="text-[11px] text-zinc-400 pt-1">Palabras frecuentes (≥4 veces): ${repeated.map(([w, c]) => `<span class="text-amber-300 font-mono">${escapeHtml(w)}(${c})</span>`).join(', ')}</p>
               ` : ''}
@@ -1084,6 +1324,154 @@
         `);
 
         document.getElementById('closeClicheModal').addEventListener('click', closeModal);
+
+        // Acordeón al tocar cada alerta
+        document.querySelectorAll('.alert-accordion-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = btn.dataset.alidx;
+            const drawer = document.getElementById(`alertDrawer_${idx}`);
+            if (drawer) drawer.classList.toggle('hidden');
+          });
+        });
+
+        // Fase 1: Justificar / Sintonía ("Es intencional")
+        document.querySelectorAll('.alert-justify-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.justifyidx, 10);
+            const al = activeAlerts[idx];
+            if (!al) return;
+            const note = (document.getElementById(`justifyNote_${idx}`).value || '').trim() || 'Recurso artístico intencional';
+            exp.alertas_ignoradas.push({
+              signature: al.signature,
+              phrase: al.phrase,
+              code: al.code,
+              note,
+              ts: nowISO()
+            });
+            addEvent({
+              expediente_id: exp.id,
+              flujo: exp.flujo || 'A',
+              paso_codigo: exp.paso_codigo,
+              nivel: state.consoleNivel,
+              freno: 'RESPETADO',
+              agente: 'JEYCO',
+              rev_ficha: exp.rev,
+              resumen: `Alerta ${al.code} ("${al.phrase}") justificada por criterio del creador: ${note}`
+            });
+            saveState();
+            refreshGlobalAlertIndicators(false);
+            showToast('Sintonía guardada: alerta marcada como intencional.');
+            openClicheAndRhymeModal(exp, null);
+          });
+        });
+
+        // Reactivar alerta justificada
+        document.querySelectorAll('.restore-ignored-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const igIdx = parseInt(btn.dataset.restoreig, 10);
+            const target = ignoredAlerts[igIdx];
+            if (!target) return;
+            exp.alertas_ignoradas = exp.alertas_ignoradas.filter(x => x.signature !== target.signature);
+            saveState();
+            refreshGlobalAlertIndicators(false);
+            showToast('Alerta reactivada.');
+            openClicheAndRhymeModal(exp, null);
+          });
+        });
+
+        // Fase 2A: Sustitución directa rápida
+        document.querySelectorAll('.alert-quick-sub').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.subidx, 10);
+            const subVal = btn.dataset.subval;
+            const al = activeAlerts[idx];
+            if (!al) return;
+            let newLine;
+            if (subVal.startsWith('(quitar')) {
+              newLine = al.lineText.replace(new RegExp(al.phrase.replace(/[.*+?^${}()|[\]\]/g, '\$&'), 'i'), '').replace(/\s{2,}/g, ' ').trim();
+            } else {
+              newLine = al.lineText.replace(new RegExp(al.phrase.replace(/[.*+?^${}()|[\]\]/g, '\$&'), 'i'), subVal);
+            }
+            applyLineMutation(exp, al.lineIdx, newLine, `Sustitución en alerta ${al.code}: "${al.phrase}" → "${subVal}".`);
+            render();
+            showToast('Verso actualizado.');
+            openClicheAndRhymeModal(exp, null);
+          });
+        });
+
+        // Fase 2B: Quitar palabra/muletilla
+        document.querySelectorAll('.alert-strip-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.stripidx, 10);
+            const al = activeAlerts[idx];
+            if (!al) return;
+            const targetToken = (al.rawWord || al.phrase).replace(/[.*+?^${}()|[\]\]/g, '\$&');
+            const newLine = al.lineText.replace(new RegExp(`\b${targetToken}\b`, 'i'), '').replace(/\s{2,}/g, ' ').replace(/^[,.\s]+/, '').trim();
+            applyLineMutation(exp, al.lineIdx, newLine, `Supresión en alerta ${al.code}: se quitó "${al.rawWord || al.phrase}".`);
+            render();
+            showToast('Término eliminado del verso.');
+            openClicheAndRhymeModal(exp, null);
+          });
+        });
+
+        // Fase 2C: Pedir 3 opciones quirúrgicas con IA respetando 2 sílabas de diferencia y reglas
+        document.querySelectorAll('.alert-ai-opt-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const idx = parseInt(btn.dataset.aioptidx, 10);
+            const al = activeAlerts[idx];
+            const box = document.getElementById(`alertAiOptions_${idx}`);
+            if (!al || !box) return;
+            box.classList.remove('hidden');
+            box.innerHTML = '<p class="text-[11px] text-amber-300">Generando 3 alternativas crudas sin clichés...</p>';
+            const prompt = [
+              `Eres editor lírico de Jeik64studios (${exp.id} — ${exp.titulo}, género: ${exp.genero || 'Rock Alternativo'}, BPM: ${exp.bpm}).`,
+              `TESIS: ${exp.tesis}`,
+              `REGLAS: Lenguaje crudo, directo, cotidiano y adulto (ERR-001/ERR-003), sin clichés ni mayúsculas sostenidas, manteniendo flujo conversacional.`,
+              `VERSO CON ALERTA (${al.code} — ${al.motivo}): "${al.lineText}"`,
+              `Dame EXCLUSIVAMENTE 3 líneas alternativas numeradas (1., 2., 3.) para reemplazar ese verso manteniendo su sentido real sin el error.`
+            ].join('
+');
+            try {
+              const { text } = await callAI(prompt);
+              const opts = text.split('
+').map(l => l.replace(/^\d+[\.\)\-]\s*/, '').trim()).filter(Boolean).slice(0, 3);
+              if (!opts.length) throw new Error('Sin opciones válidas');
+              box.innerHTML = opts.map(o => `
+                <button type="button" class="ai-pick-line w-full text-left p-2 rounded-lg bg-zinc-950 hover:bg-emerald-500/20 border border-zinc-800 hover:border-emerald-500/50 text-xs text-zinc-100 transition" data-picked="${escapeHtml(o)}">
+                  → ${escapeHtml(o)}
+                </button>
+              `).join('');
+              box.querySelectorAll('.ai-pick-line').forEach(pBtn => {
+                pBtn.addEventListener('click', () => {
+                  const chosen = pBtn.dataset.picked;
+                  applyLineMutation(exp, al.lineIdx, chosen, `Reemplazo IA aplicado en alerta ${al.code} (verso ${al.lineIdx + 1}).`);
+                  render();
+                  showToast('Verso reemplazado con propuesta IA.');
+                  openClicheAndRhymeModal(exp, null);
+                });
+              });
+            } catch (err) {
+              box.innerHTML = `<p class="text-[11px] text-rose-400">No se pudo consultar IA (${escapeHtml(err.message || 'configura API Key en ⚙️')}). Puedes editar la línea abajo directamente.</p>`;
+            }
+          });
+        });
+
+        // Fase 2D: Guardar edición manual in-situ del verso
+        document.querySelectorAll('.alert-saveline-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.savelineidx, 10);
+            const al = activeAlerts[idx];
+            const inp = document.getElementById(`editLineInput_${idx}`);
+            if (!al || !inp) return;
+            const newLine = inp.value;
+            applyLineMutation(exp, al.lineIdx, newLine, `Edición manual en alerta ${al.code} (verso ${al.lineIdx + 1}).`);
+            render();
+            showToast('Verso actualizado.');
+            openClicheAndRhymeModal(exp, null);
+          });
+        });
+
+        // Buscador de Rimas
         document.getElementById('btnSearchRhyme').addEventListener('click', () => {
           const seed = document.getElementById('rhymeSeedInput').value.trim().toLowerCase().replace(/[^a-záéíóúüñ]/g, '');
           const box = document.getElementById('rhymeResultsBox');
@@ -1099,7 +1487,7 @@
             'tarde','arde','cobarde','alarde','guarde','aguarde',
             'frio','vacio','mio','rio','desvio','hastiado','hastio','sombrio','navio','escalofrio',
             'noche','reproche','coche','derroche','broche','medianoche',
-            'calle','detalle','valle','estalle','calle','falle','talle',
+            'calle','detalle','valle','estalle','falle','talle',
             'ruido','olvido','herido','latido','sentido','perdido','vestido','escondido','mordido','vencido',
             'cristal','metal','final','señal','igual','fatal','brutal','animal','umbral','puñal','sal',
             'piedra','hiedra','quiebra','niebla','tiniebla','cuerda','pierda','recuerda','muerde','izquierda',
@@ -1112,10 +1500,11 @@
             'verdad','ciudad','soledad','mitad','oscuridad','claridad','frialdad','ansiedad','realidad',
             'tiempo','viento','aliento','lamento','momento','intento','cemento','fragmento','tormento','adentro'
           ];
-          const textWords = text.toLowerCase().replace(/[^a-záéíóúüñ\s]/g, '').split(/\s+/).filter(w => w.length >= 3);
+          const rawText = (exp.letra || '').trim() || (exp.captura_a3 || '').trim();
+          const textWords = rawText.toLowerCase().replace(/[^a-záéíóúüñ\s]/g, '').split(/\s+/).filter(w => w.length >= 3);
           const pool = Array.from(new Set([...lexicon, ...textWords])).filter(w => w !== seed);
 
-          const stripAcc = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          const stripAcc = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
           const getTailConsonant = w => {
             const norm = stripAcc(w);
             const m = norm.match(/[aeiou][^aeiou]*[aeiou]?[^aeiou]*$/);
@@ -1144,6 +1533,14 @@
           `;
         });
       }
+
+      document.getElementById('btnGlobalAlerts').addEventListener('click', () => openClicheAndRhymeModal(getActiveExp(), 0));
+      document.getElementById('liveAlertPill').addEventListener('click', () => {
+        document.getElementById('liveAlertPill').classList.add('hidden');
+        const exp = getActiveExp();
+        const { activeAlerts } = scanAlertsForExp(exp);
+        openClicheAndRhymeModal(exp, Math.max(0, activeAlerts.length - 1));
+      });
 
       /* =========================================================================
          5. MODO FOCUS Y EDITAR BRÚJULA EN HOY
@@ -1217,8 +1614,46 @@
       }
 
       /* =========================================================================
-         6. GUARDAR EN DRIVE (CON SCOPE drive.file) Y CARGAR DESDE DRIVE
+         6. GUARDAR EN DRIVE (CON FALLBACK DE SCOPE drive.file) Y CARGAR DESDE DRIVE
          ========================================================================= */
+      async function createNewDriveDoc(docTitle, contentLines) {
+        const boundary = 'j64_boundary_' + Date.now();
+        const metadata = {
+          name: docTitle,
+          mimeType: 'application/vnd.google-apps.document'
+        };
+        const multipartBody =
+          `--${boundary}
+` +
+          `Content-Type: application/json; charset=UTF-8
+
+` +
+          `${JSON.stringify(metadata)}
+` +
+          `--${boundary}
+` +
+          `Content-Type: text/plain; charset=UTF-8
+
+` +
+          `${contentLines}
+` +
+          `--${boundary}--`;
+
+        const createRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${googleAccessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body: multipartBody
+        });
+        if (!createRes.ok) {
+          const errJson = await createRes.json().catch(() => ({}));
+          throw new Error((errJson.error && errJson.error.message) || ('HTTP ' + createRes.status));
+        }
+        return await createRes.json().catch(() => ({}));
+      }
+
       async function saveLyricsToDrive(exp) {
         if (!googleAccessToken) {
           showToast('Conecta Google en ⚙️ primero (con permiso drive.file).');
@@ -1241,14 +1676,14 @@
           `----------------------------------------`,
           `PROMPT SUNO v6:`,
           (exp.suno_prompt || '').trim()
-        ].join('\n');
+        ].join('
+');
 
         const docTitle = `${exp.id} — ${exp.titulo} [${exp.version_codigo}]`;
         showToast(`Guardando "${docTitle}" en Google Drive...`);
 
         try {
-          // Buscar si ya existe un Google Doc con ese título exacto creado por J64-OS
-          const q = encodeURIComponent(`name = '${docTitle.replace(/'/g, "\\'")}' and trashed = false and mimeType = 'application/vnd.google-apps.document'`);
+          const q = encodeURIComponent(`name = '${docTitle.replace(/'/g, "\'")}' and trashed = false and mimeType = 'application/vnd.google-apps.document'`);
           const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=3`, {
             headers: { 'Authorization': `Bearer ${googleAccessToken}` }
           });
@@ -1264,34 +1699,14 @@
               },
               body: contentLines
             });
-            if (!upRes.ok) throw new Error('HTTP ' + upRes.status);
-          } else {
-            const boundary = 'j64_boundary_' + Date.now();
-            const metadata = {
-              name: docTitle,
-              mimeType: 'application/vnd.google-apps.document'
-            };
-            const multipartBody =
-              `--${boundary}\r\n` +
-              `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
-              `${JSON.stringify(metadata)}\r\n` +
-              `--${boundary}\r\n` +
-              `Content-Type: text/plain; charset=UTF-8\r\n\r\n` +
-              `${contentLines}\r\n` +
-              `--${boundary}--`;
-
-            const createRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${googleAccessToken}`,
-                'Content-Type': `multipart/related; boundary=${boundary}`
-              },
-              body: multipartBody
-            });
-            if (!createRes.ok) {
-              const errJson = await createRes.json().catch(() => ({}));
-              throw new Error((errJson.error && errJson.error.message) || ('HTTP ' + createRes.status));
+            // Si drive.file rechaza PATCH (403/404) porque el Doc fue creado fuera de esta app, crear copia administrable
+            if (upRes.status === 403 || upRes.status === 404) {
+              await createNewDriveDoc(docTitle, contentLines);
+            } else if (!upRes.ok) {
+              throw new Error('HTTP ' + upRes.status);
             }
+          } else {
+            await createNewDriveDoc(docTitle, contentLines);
           }
 
           addEvent({
@@ -1311,8 +1726,10 @@
          7. COMPARADOR VISUAL (DIFF) PARA ROLLBACK
          ========================================================================= */
       function buildLineDiffHtml(oldText, newText) {
-        const oldLines = (oldText || '').split('\n');
-        const newLines = (newText || '').split('\n');
+        const oldLines = (oldText || '').split('
+');
+        const newLines = (newText || '').split('
+');
         const maxLen = Math.max(oldLines.length, newLines.length);
         if (maxLen === 0) return '<p class="text-xs text-zinc-500">Ambas versiones están vacías.</p>';
         let out = [];
@@ -1353,12 +1770,10 @@
           let importedCount = 0;
 
           rows.forEach(row => {
-            // Buscar columna con formato ERR-XXX
             const idCell = (row || []).find(c => /^ERR-\d+/i.test(String(c || '').trim()));
             if (!idCell) return;
             const ruleId = String(idCell).trim().toUpperCase();
             const idIdx = row.indexOf(idCell);
-            // Extraer texto descriptivo (la celda más larga de la fila que no sea el ID)
             const candidates = row.filter((_, idx) => idx !== idIdx).map(c => String(c || '').trim()).filter(Boolean);
             const texto = candidates.sort((a, b) => b.length - a.length)[0] || '';
             if (!texto || texto.length < 6) return;
@@ -1429,7 +1844,8 @@
         }
         lines.push(`REGLAS ACTIVAS (${rules.length}):`);
         rules.forEach(r => lines.push(`- [${r.id}] ${r.texto}`));
-        copyTextToClipboard(lines.join('\n'), 'Paquete copiado listo para pegar en tu IA.');
+        copyTextToClipboard(lines.join('
+'), 'Paquete copiado listo para pegar en tu IA.');
       }
 
       const QUICK_ADJUSTMENTS = [
@@ -1524,7 +1940,8 @@
           }
           lines.push(`REGLAS ACTIVAS (${rules.length}):`);
           rules.forEach(r => lines.push(`- [${r.id}] ${r.texto}`));
-          return { prompt: lines.join('\n'), selected, targetAI };
+          return { prompt: lines.join('
+'), selected, targetAI };
         }
 
         document.getElementById('closeQuickModal').addEventListener('click', closeModal);
@@ -1548,7 +1965,8 @@
             saveState();
             updateSyncBadge();
           } catch (err) {
-            respArea.value = 'ERROR DE API:\n' + (err && err.message ? err.message : String(err));
+            respArea.value = 'ERROR DE API:
+' + (err && err.message ? err.message : String(err));
             box.classList.remove('hidden');
             showToast('Error de IA: revisa el detalle abajo.');
           } finally {
@@ -1840,7 +2258,7 @@
             </div>
 
             <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2.5">
-              <span class="block text-xs font-bold text-white">Motor Multi-IA (para Ajustes rápidos)</span>
+              <span class="block text-xs font-bold text-white">Motor Multi-IA (para Alertas y Ajustes rápidos)</span>
               <select id="cfgProvider" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-white">
                 <option value="openrouter" ${cfg.provider === 'openrouter' ? 'selected' : ''}>OpenRouter (Grok, Claude, GPT, Gemini, Qwen)</option>
                 <option value="gemini" ${cfg.provider === 'gemini' ? 'selected' : ''}>Google Gemini API directa</option>
@@ -1894,6 +2312,7 @@
         const pendingCount = state.eventos.filter(e => e.sync_status === 'PENDIENTE').length;
         const activeList = state.expedientes.filter(e => e.estado !== 'ARCHIVADO');
         const textoActual = exp.letra || exp.captura_a3 || '';
+        const alertCount = scanAlertsForExp(exp).activeAlerts.length;
 
         return `
           <section class="space-y-4">
@@ -1950,8 +2369,8 @@
                   <button id="hoySyllablesBtn" type="button" class="py-1.5 px-2 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-amber-500/50 text-[11px] font-semibold text-zinc-200 transition">
                     📏 Sílabas
                   </button>
-                  <button id="hoyClicheRhymeBtn" type="button" class="py-1.5 px-2 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-amber-500/50 text-[11px] font-semibold text-zinc-200 transition">
-                    🔍 Clichés/Rimas
+                  <button id="hoyClicheRhymeBtn" type="button" class="py-1.5 px-2 rounded-lg ${alertCount ? 'bg-rose-500/15 border-rose-500/50 text-rose-200' : 'bg-zinc-950 border-zinc-800 text-zinc-200'} border hover:border-amber-500/50 text-[11px] font-semibold transition">
+                    🔍 Alertas (${alertCount})
                   </button>
                   <button id="hoyDictateBtn" type="button" class="py-1.5 px-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-zinc-200 transition">
                     🎙️ Dictar
@@ -2177,7 +2596,6 @@
          VISTA 4: OBRAS, ÁLBUMES/PROYECTOS Y FICHA DE OBRA CON SUB-PESTAÑAS
          ========================================================================= */
       function renderObras() {
-        // Si está abierta una Ficha de Obra específica
         if (selectedFichaExpId) {
           const item = state.expedientes.find(e => e.id === selectedFichaExpId);
           if (!item) { selectedFichaExpId = null; return renderObras(); }
@@ -2201,7 +2619,6 @@
                 <p class="text-[11px] text-zinc-400">Paso ${escapeHtml(item.paso_codigo)} · ${escapeHtml(item.version_codigo)} (rev #${item.rev}) · ${escapeHtml(item.bpm || 110)} BPM</p>
               </div>
 
-              <!-- Sub-pestañas de Ficha de Obra -->
               <div class="grid grid-cols-3 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
                 <button type="button" data-fsub="datos" class="ficha-sub-btn py-2 rounded-lg text-xs font-bold ${fichaSubTab === 'datos' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400'}">Ficha y Datos</button>
                 <button type="button" data-fsub="letra" class="ficha-sub-btn py-2 rounded-lg text-xs font-bold ${fichaSubTab === 'letra' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400'}">Letra y Suno</button>
@@ -2290,7 +2707,6 @@
           `;
         }
 
-        // Si está abierta una Ficha de Álbum / Proyecto
         if (selectedAlbumId) {
           const alb = state.albumes.find(a => a.id === selectedAlbumId);
           if (!alb) { selectedAlbumId = null; return renderObras(); }
@@ -2343,7 +2759,6 @@
                 <button id="btnSaveAlbumFicha" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-zinc-950">Guardar Proyecto / Álbum</button>
               </div>
 
-              <!-- Tracklist del Álbum -->
               <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2.5">
                 <div class="flex items-center justify-between">
                   <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Tracklist (${tracks.length} obras)</h3>
@@ -2365,7 +2780,6 @@
           `;
         }
 
-        // Vista principal de Obras y Álbumes
         const filteredSongs = state.expedientes.filter(item => {
           if (state.obrasFilter === 'SUELTAS') return !item.album || item.album === 'SUELTA' || item.tipo_obra === 'SUELTA';
           if (state.obrasFilter === 'ALBUMES') return item.album && item.album !== 'SUELTA';
@@ -2379,7 +2793,6 @@
               <button id="btnCreateSelector" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold">+ Crear</button>
             </div>
 
-            <!-- Filtro entre Todas, Álbumes y Canciones Sueltas -->
             <div class="grid grid-cols-3 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
               ${[
                 { id: 'TODAS', label: `Todas (${state.expedientes.length})` },
@@ -2390,7 +2803,6 @@
               `).join('')}
             </div>
 
-            <!-- Sección de Álbumes / Proyectos -->
             ${state.obrasFilter !== 'SUELTAS' ? `
               <div class="space-y-2.5">
                 <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Álbumes y Proyectos</h3>
@@ -2416,7 +2828,6 @@
               </div>
             ` : ''}
 
-            <!-- Listado de Canciones / Expedientes -->
             <div class="space-y-2.5">
               <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Canciones y Expedientes</h3>
               ${filteredSongs.length === 0 ? `
@@ -2868,6 +3279,21 @@
       /* =========================================================================
          BINDING DE EVENTOS POR PESTAÑA
          ========================================================================= */
+      let __alertScanTimer = null;
+
+      function scheduleLiveAlertScan() {
+        clearTimeout(__alertScanTimer);
+        __alertScanTimer = setTimeout(() => {
+          refreshGlobalAlertIndicators(true);
+          const hoyClicheBtn = document.getElementById('hoyClicheRhymeBtn');
+          if (hoyClicheBtn) {
+            const c = scanAlertsForExp(getActiveExp()).activeAlerts.length;
+            hoyClicheBtn.textContent = `🔍 Alertas (${c})`;
+            hoyClicheBtn.className = `py-1.5 px-2 rounded-lg ${c ? 'bg-rose-500/15 border-rose-500/50 text-rose-200' : 'bg-zinc-950 border-zinc-800 text-zinc-200'} border hover:border-amber-500/50 text-[11px] font-semibold transition`;
+          }
+        }, 550);
+      }
+
       function bindTabEvents() {
         if (state.activeTab === 'hoy') {
           document.getElementById('selectActiveExp').addEventListener('change', (e) => {
@@ -2878,7 +3304,7 @@
           document.getElementById('hoyEditBrujula').addEventListener('click', () => openEditBrujulaModal(getActiveExp()));
           document.getElementById('hoyFocusBtn').addEventListener('click', () => toggleFocusMode(true));
           document.getElementById('hoySyllablesBtn').addEventListener('click', () => openSyllableAnalyzerModal(getActiveExp()));
-          document.getElementById('hoyClicheRhymeBtn').addEventListener('click', () => openClicheAndRhymeModal(getActiveExp()));
+          document.getElementById('hoyClicheRhymeBtn').addEventListener('click', () => openClicheAndRhymeModal(getActiveExp(), 0));
           document.getElementById('hoyMetroBtn').addEventListener('click', openMetronomeModal);
           document.getElementById('hoyDictateBtn').addEventListener('click', () => toggleVoiceDictation('hoyLetraInput', 'hoyDictateBtn'));
 
@@ -2905,6 +3331,7 @@
             const val = hoyLetra.value;
             exp.letra = val;
             saveState();
+            scheduleLiveAlertScan();
             clearTimeout(__hoyUndoTimer);
             __hoyUndoTimer = setTimeout(() => {
               if (val !== __hoyLastSaved) {
@@ -2962,7 +3389,8 @@
               '',
               `PETICIÓN DEL CREADOR:`,
               userAsk
-            ].join('\n');
+            ].join('
+');
 
             const btn = document.getElementById('hoySendDirectAI');
             const box = document.getElementById('hoyAiBox');
@@ -2981,7 +3409,8 @@
               saveState();
               updateSyncBadge();
             } catch (err) {
-              respArea.value = 'ERROR DE API:\n' + (err && err.message ? err.message : String(err));
+              respArea.value = 'ERROR DE API:
+' + (err && err.message ? err.message : String(err));
               box.classList.remove('hidden');
               showToast('Error al consultar la IA.');
             } finally {
@@ -3023,6 +3452,7 @@
               const val = stepLetra.value;
               exp.letra = val;
               saveState();
+              scheduleLiveAlertScan();
               clearTimeout(__stepUndoTimer);
               __stepUndoTimer = setTimeout(() => {
                 if (val !== __stepLastSaved) {
@@ -3084,7 +3514,6 @@
               const targetIdx = parseInt(btn.dataset.idx, 10);
               const targetStep = visible[targetIdx];
 
-              // Permitir transición limpia de Flujo A a C1 en Flujo B sin falso positivo Ámbar
               if (state.consoleFlujo === 'B' && currentIdx === -1 && targetStep.code === 'C1') {
                 exp.flujo = 'B';
                 exp.paso_codigo = 'C1';
@@ -3183,6 +3612,7 @@
             const exp = getActiveExp();
             exp.captura_a3 = area.value;
             saveState();
+            scheduleLiveAlertScan();
             const hasText = area.value.trim().length > 0;
             const adv = document.getElementById('btnAdvanceA4');
             document.getElementById('capturaStatus').textContent = hasText ? 'Guardado localmente' : 'Caja vacía — ERR-008 bloquea avance';
@@ -3237,7 +3667,6 @@
         }
 
         if (state.activeTab === 'expedientes') {
-          // Eventos cuando está abierta la Ficha de Obra
           if (selectedFichaExpId) {
             const item = state.expedientes.find(e => e.id === selectedFichaExpId);
             document.getElementById('btnBackFromFicha').addEventListener('click', () => {
@@ -3304,7 +3733,6 @@
             return;
           }
 
-          // Eventos cuando está abierta la Ficha de Álbum
           if (selectedAlbumId) {
             const alb = state.albumes.find(a => a.id === selectedAlbumId);
             document.getElementById('btnBackFromAlbum').addEventListener('click', () => {
@@ -3335,7 +3763,6 @@
             return;
           }
 
-          // Selector + Crear (Canción Suelta vs Álbum/Proyecto)
           document.getElementById('btnCreateSelector').addEventListener('click', () => {
             openModal(`
               <div class="space-y-3">
@@ -3573,6 +4000,7 @@
 
         renderNav();
         updateSyncBadge();
+        refreshGlobalAlertIndicators(false);
         bindTabEvents();
       }
 
