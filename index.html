@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>J64-OS v1.0 — Consola Creativa Jeik64studios</title>
+  <meta name="theme-color" content="#09090b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2309090b'/%3E%3Crect x='4' y='4' width='92' height='92' rx='18' fill='none' stroke='%23f59e0b' stroke-width='4'/%3E%3Ctext x='50' y='62' font-family='sans-serif' font-size='36' font-weight='800' text-anchor='middle' fill='%23f59e0b'%3EJ64%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22J64-OS%20v1.0%22%2C%22short_name%22%3A%22J64-OS%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2309090b%22%2C%22theme_color%22%3A%22%2309090b%22%7D" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -21,7 +27,7 @@
 <body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 pb-20">
 
   <!-- Top App Bar -->
-  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
+  <header id="appHeader" class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-extrabold text-xs shrink-0">
@@ -52,7 +58,7 @@
   </main>
 
   <!-- Bottom Navigation (Mobile-First 1-Hand) -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur border-t border-zinc-800/90">
+  <nav id="appBottomNav" class="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur border-t border-zinc-800/90">
     <div id="bottomNav" class="max-w-2xl mx-auto grid grid-cols-6 h-16 px-1">
       <button type="button" data-tab="hoy" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
         <span class="text-base leading-none">🏠</span>
@@ -88,7 +94,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shadow-lg"></div>
+  <div id="toast" role="status" aria-live="polite" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shadow-lg"></div>
 
   <script>
     (function () {
@@ -96,7 +102,7 @@
       const API_CFG_KEY = 'j64_os_api_cfg';
       const GOOGLE_CLIENT_ID = '785702466169-nos7b57feenon0e3lkjl283t34n556q9.apps.googleusercontent.com';
       const MASTER_SHEET_ID = '1fNXs7mTZ-I8A8W7FhqQd-dTyAMEHHwLyE42ShtkBlxM';
-      const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file';
+      const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file';
       let googleAccessToken = null;
       let tokenClient = null;
 
@@ -295,7 +301,38 @@
             tesis: exp.tesis || ''
           };
         }
+        if (!Array.isArray(exp.undoStack)) exp.undoStack = [];
+        if (!Array.isArray(exp.redoStack)) exp.redoStack = [];
         return exp;
+      }
+
+      function pushUndoSnapshot(exp, prevText, label = 'Edición') {
+        ensureExpFields(exp);
+        const last = exp.undoStack[exp.undoStack.length - 1];
+        if (last && last.letra === prevText) return;
+        exp.undoStack.push({ letra: prevText, ts: nowISO(), label });
+        if (exp.undoStack.length > 40) exp.undoStack.shift();
+        exp.redoStack = [];
+      }
+
+      function undoLetra(exp) {
+        ensureExpFields(exp);
+        if (!exp.undoStack.length) return false;
+        const prev = exp.undoStack.pop();
+        exp.redoStack.push({ letra: exp.letra || '', ts: nowISO(), label: prev.label });
+        exp.letra = prev.letra;
+        saveState();
+        return true;
+      }
+
+      function redoLetra(exp) {
+        ensureExpFields(exp);
+        if (!exp.redoStack.length) return false;
+        const next = exp.redoStack.pop();
+        exp.undoStack.push({ letra: exp.letra || '', ts: nowISO(), label: next.label });
+        exp.letra = next.letra;
+        saveState();
+        return true;
       }
 
       function loadState() {
@@ -316,6 +353,74 @@
       let ruleFilter = 'TODAS';
       let logFilterExp = 'TODOS';
       let logFilterFreno = 'TODOS';
+      let focusMode = false;
+      let showSyllables = false;
+      let showMetronome = false;
+      let metroRunning = false;
+      let metroTimer = null;
+      let metroCtx = null;
+
+      function getExpBpm(exp) {
+        if (exp && exp.bpm) return exp.bpm;
+        const src = `${exp && exp.tesis ? exp.tesis : ''} ${exp && exp.suno_prompt ? exp.suno_prompt : ''}`;
+        const m = src.match(/(\d{2,3})\s*BPM/i);
+        return m ? Math.min(220, Math.max(40, parseInt(m[1], 10))) : 90;
+      }
+
+      function countSpanishSyllables(line) {
+        const clean = String(line || '').replace(/\[[^\]]*\]/g, '').replace(/\([^)]*\)/g, '').trim().toLowerCase();
+        if (!clean) return 0;
+        const words = clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zñ\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+        let total = 0;
+        for (const w of words) {
+          const groups = w.match(/[aeiouy]+/g);
+          total += groups ? groups.length : 0;
+        }
+        // Basic sinalefa approximation between adjacent words ending/starting in vowel
+        for (let i = 0; i < words.length - 1; i++) {
+          if (/[aeiouy]$/.test(words[i]) && /^[aeiouyh]/.test(words[i + 1])) {
+            total = Math.max(1, total - 1);
+          }
+        }
+        return total;
+      }
+
+      function playMetroClick() {
+        try {
+          if (!metroCtx) metroCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (metroCtx.state === 'suspended') metroCtx.resume();
+          const osc = metroCtx.createOscillator();
+          const gain = metroCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, metroCtx.currentTime);
+          gain.gain.setValueAtTime(0.18, metroCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, metroCtx.currentTime + 0.05);
+          osc.connect(gain);
+          gain.connect(metroCtx.destination);
+          osc.start();
+          osc.stop(metroCtx.currentTime + 0.055);
+          const dot = document.getElementById('metroBeatDot');
+          if (dot) {
+            dot.classList.add('scale-150', 'bg-amber-400');
+            setTimeout(() => dot.classList.remove('scale-150', 'bg-amber-400'), 110);
+          }
+        } catch (e) {}
+      }
+
+      function stopMetronome() {
+        metroRunning = false;
+        if (metroTimer) {
+          clearInterval(metroTimer);
+          metroTimer = null;
+        }
+      }
+
+      function startMetronome(bpm) {
+        stopMetronome();
+        metroRunning = true;
+        playMetroClick();
+        metroTimer = setInterval(playMetroClick, Math.round(60000 / bpm));
+      }
 
       function saveState() {
         try {
@@ -326,6 +431,9 @@
       }
 
       function uuid() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return 'op-' + window.crypto.randomUUID();
+        }
         return 'op-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
       }
 
@@ -338,7 +446,8 @@
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function showToast(msg) {
@@ -536,8 +645,8 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ contents: [{ parts: [{ text: built.prompt }] }] })
               });
-              if (!r.ok) throw new Error('HTTP ' + r.status);
-              const d = await r.json();
+              const d = await r.json().catch(() => ({}));
+              if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
               reply = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0].text) || '';
             } else {
               const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -551,8 +660,8 @@
                   messages: [{ role: 'user', content: built.prompt }]
                 })
               });
-              if (!r.ok) throw new Error('HTTP ' + r.status);
-              const d = await r.json();
+              const d = await r.json().catch(() => ({}));
+              if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
               reply = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '';
             }
             respArea.value = reply.trim();
@@ -565,7 +674,9 @@
             saveState();
             updateSyncBadge();
           } catch (err) {
-            showToast('Error al conectar con la IA; revisa tu API Key o modelo en ⚙️.');
+            respArea.value = 'ERROR DE API:\n' + (err && err.message ? err.message : String(err));
+            box.classList.remove('hidden');
+            showToast('Error de IA: revisa el detalle abajo.');
           } finally {
             btn.disabled = false;
             btn.textContent = 'Enviar a IA ahora';
@@ -577,6 +688,7 @@
         document.getElementById('btnQaApplyResp').addEventListener('click', () => {
           const val = document.getElementById('qaAiResponseText').value.trim();
           if (!val) return;
+          pushUndoSnapshot(exp, exp.letra || '', 'Antes de Ajuste Rápido');
           exp.letra = val;
           exp.rev += 1;
           addEvent({
@@ -668,6 +780,13 @@
 
       document.getElementById('modalOverlay').addEventListener('click', (e) => {
         if (e.target.id === 'modalOverlay') closeModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+      });
+      window.addEventListener('pagehide', () => {
+        saveState();
+        stopMetronome();
       });
 
       function updateSyncBadge() {
@@ -771,6 +890,282 @@
         }
       }
 
+      async function callAI(promptText) {
+        const cfg = loadApiCfg();
+        if (!cfg.apiKey) {
+          throw new Error('Primero guarda tu API Key en ⚙️ Conexiones.');
+        }
+        if (cfg.provider === 'gemini') {
+          const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model || 'gemini-3.5-flash-lite')}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+          const r = await fetch(gUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
+          return { text: ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0].text) || '').trim(), cfg };
+        } else {
+          const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${cfg.apiKey}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model: cfg.model || 'x-ai/grok-3-mini',
+              messages: [{ role: 'user', content: promptText }]
+            })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
+          return { text: ((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '').trim(), cfg };
+        }
+      }
+
+      async function loadLyricsFromDrive(exp) {
+        if (!googleAccessToken) {
+          showToast('Conecta Google en ⚙️ primero para leer tus Docs de Drive.');
+          openConnectionsModal();
+          return;
+        }
+        showToast(`Buscando ${exp.id} en Drive...`);
+        try {
+          const q = encodeURIComponent(`(name contains '${exp.id}' or fullText contains '${exp.id}') and trashed = false and (mimeType = 'application/vnd.google-apps.document' or mimeType = 'text/plain' or mimeType = 'text/markdown')`);
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,mimeType,modifiedTime)&orderBy=modifiedTime%20desc&pageSize=8`, {
+            headers: { 'Authorization': `Bearer ${googleAccessToken}` }
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error((data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status));
+          const files = data.files || [];
+          if (files.length === 0) {
+            showToast(`No se encontró ningún Google Doc con "${exp.id}".`);
+            return;
+          }
+          openModal(`
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">📥 Importar de Drive · ${escapeHtml(exp.id)}</h3>
+                <button id="closeDrivePick" type="button" class="text-xs text-zinc-400">Cerrar</button>
+              </div>
+              <p class="text-xs text-zinc-400">Elige el documento para cargar su texto actual en tu mesa de trabajo:</p>
+              <div class="space-y-2 max-h-60 overflow-y-auto">
+                ${files.map(f => `
+                  <button type="button" data-docid="${escapeHtml(f.id)}" data-docname="${escapeHtml(f.name)}" data-doctype="${escapeHtml(f.mimeType || '')}" class="pick-drive-doc w-full text-left p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-amber-500 text-xs text-white">
+                    <div class="font-semibold truncate">${escapeHtml(f.name)}</div>
+                    <div class="text-[10px] text-zinc-500">Modificado: ${escapeHtml((f.modifiedTime || '').slice(0, 10))}</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `);
+          document.getElementById('closeDrivePick').addEventListener('click', closeModal);
+          document.querySelectorAll('.pick-drive-doc').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const docId = btn.dataset.docid;
+              const docName = btn.dataset.docname;
+              const docType = btn.dataset.doctype || '';
+              btn.textContent = 'Cargando texto...';
+              try {
+                const fetchUrl = docType === 'application/vnd.google-apps.document'
+                  ? `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(docId)}/export?mimeType=text/plain`
+                  : `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(docId)}?alt=media`;
+                const expRes = await fetch(fetchUrl, {
+                  headers: { 'Authorization': `Bearer ${googleAccessToken}` }
+                });
+                if (!expRes.ok) throw new Error('HTTP ' + expRes.status);
+                const docText = await expRes.text();
+                pushUndoSnapshot(exp, exp.letra || '', 'Antes de Drive');
+                exp.letra = docText.trim();
+                exp.rev += 1;
+                addEvent({
+                  expediente_id: exp.id, flujo: exp.flujo || 'A', paso_codigo: exp.paso_codigo,
+                  nivel: state.consoleNivel, freno: 'RESPETADO', agente: 'DRIVE',
+                  rev_ficha: exp.rev, resumen: `Texto importado desde Drive (${docName}).`
+                });
+                saveState();
+                closeModal();
+                render();
+                showToast(`Letra cargada desde "${docName}".`);
+              } catch (e) {
+                showToast('Error al leer el contenido del documento.');
+              }
+            });
+          });
+        } catch (err) {
+          showToast('Error Drive: ' + (err.message || 'Reconecta Google en ⚙️.'));
+        }
+      }
+
+      async function saveLyricsToDrive(exp) {
+        if (!googleAccessToken) {
+          showToast('Conecta Google en ⚙️ primero para guardar en Drive.');
+          openConnectionsModal();
+          return;
+        }
+        const fileName = `${exp.id} — ${exp.version_codigo}.txt`;
+        const content = [
+          `EXPEDIENTE: ${exp.id} — ${exp.titulo}`,
+          `ÁLBUM: ${exp.album} | PASO: ${exp.paso_codigo} | VERSIÓN: ${exp.version_codigo}`,
+          `TESIS: ${exp.tesis || ''}`,
+          `PROTEGIDO: ${exp.protegidos || ''}`,
+          '',
+          '=== LETRA / AVANCE ===',
+          (exp.letra || exp.captura_a3 || '').trim(),
+          '',
+          '=== PROMPT SUNO v6 ===',
+          (exp.suno_prompt || '').trim()
+        ].join('\n');
+
+        showToast('Guardando en Google Drive...');
+        try {
+          const boundary = 'j64os_boundary_' + Date.now();
+          const metadata = { name: fileName, mimeType: 'text/plain' };
+          const body =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+            JSON.stringify(metadata) +
+            `\r\n--${boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n` +
+            content +
+            `\r\n--${boundary}--`;
+
+          const isUpdate = !!exp.drive_file_id;
+          const url = isUpdate
+            ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(exp.drive_file_id)}?uploadType=multipart`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+          const res = await fetch(url, {
+            method: isUpdate ? 'PATCH' : 'POST',
+            headers: {
+              'Authorization': `Bearer ${googleAccessToken}`,
+              'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error((data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status));
+          if (data.id) exp.drive_file_id = data.id;
+          exp.rev += 1;
+          addEvent({
+            expediente_id: exp.id, flujo: exp.flujo || 'A', paso_codigo: exp.paso_codigo,
+            nivel: state.consoleNivel, freno: 'RESPETADO', agente: 'DRIVE',
+            rev_ficha: exp.rev, resumen: `Respaldo subido a Drive (${fileName}).`
+          });
+          saveState();
+          render();
+          showToast(`Guardado en Drive: ${fileName}`);
+        } catch (err) {
+          showToast('Error al subir a Drive: ' + (err.message || 'Reconecta Google en ⚙️.'));
+        }
+      }
+
+      function startVoiceDictation(targetField) {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          showToast('Tu navegador no soporta dictado por voz; usa el micrófono del teclado.');
+          return;
+        }
+        const rec = new SR();
+        rec.lang = 'es-MX';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        showToast('🎙️ Escuchando... habla ahora');
+        rec.onresult = (event) => {
+          const transcript = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript.trim() : '';
+          if (!transcript) return;
+          const exp = getActiveExp();
+          if (targetField === 'captura_a3') {
+            exp.captura_a3 = ((exp.captura_a3 || '').trim() ? exp.captura_a3.trim() + '\n' : '') + transcript;
+          } else {
+            pushUndoSnapshot(exp, exp.letra || '', 'Antes de dictado');
+            exp.letra = ((exp.letra || '').trim() ? exp.letra.trim() + '\n' : '') + transcript;
+          }
+          saveState();
+          render();
+          showToast('Voz agregada.');
+        };
+        rec.onerror = () => showToast('No se pudo captar voz; intenta de nuevo.');
+        rec.start();
+      }
+
+      const CLICHE_PATTERNS = [
+        'corazón roto', 'corazon roto', 'lágrimas', 'lagrimas', 'alma mía', 'alma mia',
+        'para siempre', 'por siempre', 'sin ti me muero', 'sin ti no puedo',
+        'eres mi todo', 'mi destino', 'oh oh', 'ay ay', 'yeah', 'baby',
+        'te amaré', 'te amare', 'mil pedazos', 'cielo y tierra', 'luz de mi vida'
+      ];
+
+      function openRhymeClicheModal(exp) {
+        const text = (exp.letra || exp.captura_a3 || '').trim();
+        const lines = text ? text.split('\n') : [];
+        const findings = [];
+        lines.forEach((ln, idx) => {
+          const low = ln.toLowerCase();
+          CLICHE_PATTERNS.forEach(pat => {
+            if (low.includes(pat)) {
+              findings.push({ line: idx + 1, phrase: pat, text: ln.trim() });
+            }
+          });
+        });
+
+        openModal(`
+          <div class="space-y-4 max-h-[82vh] overflow-y-auto pr-1">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">🔍 Clichés (ERR-001) y Rimas</h3>
+              <button id="closeRhymeModal" type="button" class="text-xs text-zinc-400">Cerrar</button>
+            </div>
+
+            <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-300">Detector de clichés y relleno</span>
+                <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${findings.length ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/15 text-emerald-400'}">${findings.length ? `${findings.length} alerta(s)` : 'Limpio'}</span>
+              </div>
+              ${findings.length ? `
+                <div class="space-y-1.5 max-h-32 overflow-y-auto">
+                  ${findings.map(f => `
+                    <div class="text-[11px] bg-zinc-900 border border-amber-500/30 rounded-lg p-2">
+                      <span class="font-mono text-amber-400">Línea ${f.line}:</span> <span class="text-white font-semibold">"${escapeHtml(f.phrase)}"</span>
+                      <div class="text-zinc-400 truncate">${escapeHtml(f.text)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : '<p class="text-[11px] text-zinc-400">No se detectaron clichés comunes en tu texto actual.</p>'}
+            </div>
+
+            <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+              <span class="block text-xs font-bold text-white">Buscador rápido de rimas</span>
+              <div class="flex gap-2">
+                <input id="rhymeWordInput" type="text" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" placeholder="Palabra (ej. sombra, cama, puerta)" />
+                <button id="btnFindRhymeAI" type="button" class="px-3 py-2 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Buscar</button>
+              </div>
+              <div id="rhymeResults" class="text-xs text-zinc-300 leading-relaxed"></div>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('closeRhymeModal').addEventListener('click', closeModal);
+        document.getElementById('btnFindRhymeAI').addEventListener('click', async () => {
+          const w = document.getElementById('rhymeWordInput').value.trim().toLowerCase();
+          const out = document.getElementById('rhymeResults');
+          if (!w) { showToast('Escribe una palabra.'); return; }
+          const ending2 = w.slice(-3);
+          const localWords = Array.from(new Set(
+            text.toLowerCase().replace(/[^a-zñáéíóúü\s]/g, ' ').split(/\s+/).filter(x => x.length > 2 && x !== w && x.slice(-2) === w.slice(-2))
+          ));
+          const cfg = loadApiCfg();
+          if (cfg.apiKey) {
+            out.textContent = 'Buscando rimas con tu IA...';
+            try {
+              const prompt = `Dame 10 rimas consonantes y 8 asonantes en español para la palabra "${w}", evitando clichés cursis (estilo crudo, cotidiano y adulto según ERR-001). Respuesta breve en lista limpia.`;
+              const { text: aiResp } = await callAI(prompt);
+              out.innerHTML = `<div class="whitespace-pre-wrap text-[11px] bg-zinc-900 p-2.5 rounded-lg border border-zinc-800">${escapeHtml(aiResp)}</div>`;
+              return;
+            } catch (e) {}
+          }
+          out.innerHTML = localWords.length
+            ? `Palabras en tu letra con terminación similar (<strong>-${escapeHtml(w.slice(-2))}</strong>): ${localWords.map(escapeHtml).join(', ')}`
+            : `Terminación buscada: <strong>-${escapeHtml(ending2)}</strong>. (Conecta tu API Key en ⚙️ para generar listas completas de rimas consonantes y asonantes al instante).`;
+        });
+      }
+
       function openConnectionsModal() {
         const cfg = loadApiCfg();
         const origin = window.location.origin || 'Desconocido';
@@ -844,64 +1239,135 @@
         const rules = getRulesForExp(exp);
         const pendingCount = state.eventos.filter(e => e.sync_status === 'PENDIENTE').length;
         const activeList = state.expedientes.filter(e => e.estado !== 'ARCHIVADO');
+        const textoActual = exp.letra || exp.captura_a3 || '';
 
+        const bpm = getExpBpm(exp);
+        const syllableLines = textoActual.split('\n').filter(l => l.trim().length > 0);
         return `
           <section class="space-y-4">
             <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <label for="selectActiveExp" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Expediente Anclado (ERR-007)</label>
-                <span class="text-[11px] font-mono text-zinc-400">rev #${exp.rev}</span>
+              ${!focusMode ? `
+                <div class="flex items-center justify-between gap-2">
+                  <label for="selectActiveExp" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Proyecto Activo (ERR-007)</label>
+                  <span class="text-[11px] font-mono text-zinc-400">${escapeHtml(exp.paso_codigo)} · ${escapeHtml(exp.version_codigo)} · rev #${exp.rev}</span>
+                </div>
+                <select id="selectActiveExp" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-amber-500">
+                  ${activeList.map(item => `
+                    <option value="${escapeHtml(item.id)}" ${item.id === exp.id ? 'selected' : ''}>
+                      ${escapeHtml(item.id)} — ${escapeHtml(item.titulo)} (${escapeHtml(item.paso_codigo)})
+                    </option>
+                  `).join('')}
+                </select>
+
+                <div class="text-xs text-zinc-300 bg-zinc-950/70 border border-zinc-800/60 rounded-xl p-3 space-y-1">
+                  <div><span class="text-zinc-500 font-semibold">Tesis:</span> ${escapeHtml(exp.tesis)}</div>
+                  <div><span class="text-zinc-500 font-semibold">Protegido:</span> ${escapeHtml(exp.protegidos)}</div>
+                </div>
+              ` : `
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-amber-400">${escapeHtml(exp.id)} · Modo Focus</span>
+                  <button id="hoyExitFocus" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs font-semibold text-white">Salir Focus</button>
+                </div>
+              `}
+
+              <!-- Mesa de Trabajo de Letra y Avance -->
+              <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-white">Letra actual</span>
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <button id="hoyUndoBtn" type="button" ${!(exp.undoStack && exp.undoStack.length) ? 'disabled' : ''} class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${(exp.undoStack && exp.undoStack.length) ? 'bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700' : 'bg-zinc-950 border-zinc-800/60 text-zinc-600 cursor-not-allowed'}">
+                      ↩️ ${(exp.undoStack && exp.undoStack.length) ? exp.undoStack.length : ''}
+                    </button>
+                    <button id="hoyRedoBtn" type="button" ${!(exp.redoStack && exp.redoStack.length) ? 'disabled' : ''} class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${(exp.redoStack && exp.redoStack.length) ? 'bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700' : 'bg-zinc-950 border-zinc-800/60 text-zinc-600 cursor-not-allowed'}">
+                      ↪️ ${(exp.redoStack && exp.redoStack.length) ? exp.redoStack.length : ''}
+                    </button>
+                    <button id="hoyToggleSyllables" type="button" class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${showSyllables ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-zinc-800 border-zinc-700 text-zinc-200'}">
+                      📏 Sílabas
+                    </button>
+                    <button id="hoyToggleMetro" type="button" class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${showMetronome ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-zinc-800 border-zinc-700 text-zinc-200'}">
+                      🎵 ${bpm}
+                    </button>
+                    <button id="hoyVoiceBtn" type="button" title="Dictar por voz" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">🎙️</button>
+                    <button id="hoyRhymeBtn" type="button" title="Clichés y Rimas" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">🔍</button>
+                    ${!focusMode ? `
+                      <button id="hoyEnterFocus" type="button" title="Modo Focus" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">🎯</button>
+                      <button id="hoyLoadDrive" type="button" title="Cargar de Drive" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">📥</button>
+                      <button id="hoySaveDrive" type="button" title="Guardar en Drive" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">📤</button>
+                    ` : ''}
+                  </div>
+                </div>
+
+                ${showMetronome ? `
+                  <div class="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2">
+                    <div class="flex items-center gap-2">
+                      <span id="metroBeatDot" class="w-2.5 h-2.5 rounded-full bg-zinc-600 transition-transform duration-100"></span>
+                      <span class="text-xs font-mono font-bold text-white"><span id="metroBpmVal">${bpm}</span> BPM</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button id="metroMinus" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs font-bold text-white">-</button>
+                      <button id="metroPlus" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs font-bold text-white">+</button>
+                      <button id="metroPlayBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold ${metroRunning ? 'bg-rose-500 text-white' : 'bg-amber-500 text-zinc-950'}">${metroRunning ? '⏹ Stop' : '▶ Play'}</button>
+                    </div>
+                  </div>
+                ` : ''}
+
+                <textarea id="hoyLetraInput" rows="${focusMode ? '16' : '7'}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500" placeholder="Aquí aparece tu letra actual. Escribe, pega o cárgala desde Drive...">${escapeHtml(textoActual)}</textarea>
+
+                ${showSyllables ? `
+                  <div id="syllablesPanel" class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 space-y-1 max-h-44 overflow-y-auto">
+                    ${syllableLines.length ? syllableLines.map(ln => `
+                      <div class="flex items-baseline gap-2 text-[11px]">
+                        <span class="px-1.5 py-0.5 rounded bg-zinc-800 font-mono font-bold text-amber-300 shrink-0">${countSpanishSyllables(ln)}</span>
+                        <span class="text-zinc-300 truncate">${escapeHtml(ln)}</span>
+                      </div>
+                    `).join('') : '<span class="text-[11px] text-zinc-500">Escribe versos arriba para contar sus sílabas.</span>'}
+                  </div>
+                ` : ''}
               </div>
-              <select id="selectActiveExp" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-amber-500">
-                ${activeList.map(item => `
-                  <option value="${escapeHtml(item.id)}" ${item.id === exp.id ? 'selected' : ''}>
-                    ${escapeHtml(item.id)} — ${escapeHtml(item.titulo)} (${escapeHtml(item.estado)})
-                  </option>
-                `).join('')}
-              </select>
+
+              ${!focusMode ? `
+              <!-- Trabajar directo con la IA (como en Gemini) -->
+              <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-amber-300">Trabajar con IA sobre este proyecto</span>
+                  <button id="hoyQuickAdjust" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[11px] font-bold text-amber-300">
+                    ⚡ Ajustes rápidos
+                  </button>
+                </div>
+                <div class="flex gap-2">
+                  <input id="hoyDirectPrompt" type="text" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" placeholder="Pide lo que quieras (ej. mejora el coro 1, dame 3 remates...)" />
+                  <button id="hoySendDirectAI" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-zinc-950 shrink-0">
+                    Enviar
+                  </button>
+                </div>
+                <div id="hoyAiBox" class="hidden space-y-2 pt-2 border-t border-zinc-800">
+                  <textarea id="hoyAiResponse" rows="6" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 leading-relaxed"></textarea>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button id="hoyCopyAiResp" type="button" class="py-1.5 rounded-lg bg-zinc-800 text-xs font-semibold text-white">Copiar respuesta</button>
+                    <button id="hoyApplyAiResp" type="button" class="py-1.5 rounded-lg bg-emerald-500 text-xs font-bold text-zinc-950">Pegar en mi letra</button>
+                  </div>
+                </div>
+              </div>
 
               <div class="grid grid-cols-3 gap-2 pt-1">
-                <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5">
-                  <div class="text-[10px] text-zinc-500 uppercase">Paso</div>
-                  <div class="text-sm font-bold text-amber-400">${escapeHtml(exp.paso_codigo)}</div>
-                </div>
-                <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5">
-                  <div class="text-[10px] text-zinc-500 uppercase">Versión</div>
-                  <div class="text-sm font-bold text-white truncate">${escapeHtml(exp.version_codigo)}</div>
-                </div>
-                <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5">
-                  <div class="text-[10px] text-zinc-500 uppercase">Cola Offline</div>
-                  <div class="text-sm font-bold ${pendingCount > 0 ? 'text-amber-400' : 'text-emerald-400'}">${pendingCount} pend.</div>
-                </div>
+                <button id="hoyGoConsola" type="button" class="py-2.5 px-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs transition">
+                  Ir a Consola (${escapeHtml(exp.paso_codigo)})
+                </button>
+                <button id="hoyGoCaptura" type="button" class="py-2.5 px-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs transition">
+                  Paso 3 (A3)
+                </button>
+                <button id="hoyCopyAI" type="button" class="py-2.5 px-2 rounded-xl bg-zinc-950 border border-zinc-700 hover:border-zinc-600 text-xs font-semibold text-zinc-200 transition">
+                  Copiar todo
+                </button>
               </div>
+            </div>
 
-              <div class="text-xs text-zinc-300 bg-zinc-950/70 border border-zinc-800/60 rounded-xl p-3 space-y-1.5">
-                <div><span class="text-zinc-500 font-semibold">Tesis:</span> ${escapeHtml(exp.tesis)}</div>
-                <div><span class="text-zinc-500 font-semibold">Protegido:</span> ${escapeHtml(exp.protegidos)}</div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2.5 pt-1">
-                <button id="hoyGoConsola" type="button" class="py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">
-                  Seguir en ${escapeHtml(exp.paso_codigo)}
-                </button>
-                <button id="hoyGoCaptura" type="button" class="py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-sm transition">
-                  Capturar Paso 3
-                </button>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <button id="hoyQuickAdjust" type="button" class="py-2.5 px-3 rounded-xl bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500/25 text-xs font-bold text-amber-300 transition">
-                  ⚡ Ajustes rápidos
-                </button>
-                <button id="hoyCopyAI" type="button" class="py-2.5 px-3 rounded-xl bg-zinc-950 border border-zinc-700 hover:border-zinc-600 text-xs font-semibold text-zinc-200 transition">
-                  Copiar paquete IA
-                </button>
-              </div>
             </div>
 
             <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Reglas Activas para ${escapeHtml(exp.id)}</h2>
-                <span class="text-xs text-zinc-500">${rules.length} vigentes</span>
+                <span class="text-xs text-zinc-500">${rules.length} vigentes · ${pendingCount} pend.</span>
               </div>
               <div class="space-y-2">
                 ${rules.map(r => `
@@ -915,6 +1381,7 @@
                 `).join('')}
               </div>
             </div>
+            ` : ''}
           </section>
         `;
       }
@@ -1039,7 +1506,10 @@
                   <h2 class="text-sm font-bold text-white">Captura en Bruto · Paso 3 (A3)</h2>
                   <p class="text-xs text-zinc-400">${escapeHtml(exp.id)} — ${escapeHtml(exp.titulo)}</p>
                 </div>
-                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-800 text-amber-300">ERR-008</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="capturaVoiceBtn" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white">🎙️ Dictar</button>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-800 text-amber-300">ERR-008</span>
+                </div>
               </div>
 
               <textarea id="capturaTextarea" rows="8" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-sm text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500" placeholder="Suelta aquí tus versos, frases o imágenes crudas sin filtro técnico. Se guarda al instante sin señal...">${escapeHtml(exp.captura_a3 || '')}</textarea>
@@ -1267,26 +1737,211 @@
 
       function bindTabEvents() {
         if (state.activeTab === 'hoy') {
-          document.getElementById('selectActiveExp').addEventListener('change', (e) => {
+          const selExp = document.getElementById('selectActiveExp');
+          if (selExp) selExp.addEventListener('change', (e) => {
             state.activeExpedienteId = e.target.value;
+            stopMetronome();
             saveState();
             render();
           });
-          document.getElementById('hoyGoConsola').addEventListener('click', () => {
+          const goCon = document.getElementById('hoyGoConsola');
+          if (goCon) goCon.addEventListener('click', () => {
             state.activeTab = 'consola';
+            stopMetronome();
             saveState();
             render();
           });
-          document.getElementById('hoyGoCaptura').addEventListener('click', () => {
+          const goCap = document.getElementById('hoyGoCaptura');
+          if (goCap) goCap.addEventListener('click', () => {
             state.activeTab = 'captura';
+            stopMetronome();
             saveState();
             render();
           });
-          document.getElementById('hoyCopyAI').addEventListener('click', () => {
+          const copyAiBtn = document.getElementById('hoyCopyAI');
+          if (copyAiBtn) copyAiBtn.addEventListener('click', () => {
             copyContextForAI(getActiveExp());
           });
-          document.getElementById('hoyQuickAdjust').addEventListener('click', () => {
+          const qaBtn = document.getElementById('hoyQuickAdjust');
+          if (qaBtn) qaBtn.addEventListener('click', () => {
             openQuickAdjustModal(getActiveExp());
+          });
+          const ldBtn = document.getElementById('hoyLoadDrive');
+          if (ldBtn) ldBtn.addEventListener('click', () => {
+            loadLyricsFromDrive(getActiveExp());
+          });
+          const sdBtn = document.getElementById('hoySaveDrive');
+          if (sdBtn) sdBtn.addEventListener('click', () => {
+            saveLyricsToDrive(getActiveExp());
+          });
+          document.getElementById('hoyVoiceBtn').addEventListener('click', () => {
+            startVoiceDictation('letra');
+          });
+          document.getElementById('hoyRhymeBtn').addEventListener('click', () => {
+            openRhymeClicheModal(getActiveExp());
+          });
+          const enterFocusBtn = document.getElementById('hoyEnterFocus');
+          if (enterFocusBtn) enterFocusBtn.addEventListener('click', () => {
+            focusMode = true;
+            render();
+          });
+          const exitFocusBtn = document.getElementById('hoyExitFocus');
+          if (exitFocusBtn) exitFocusBtn.addEventListener('click', () => {
+            focusMode = false;
+            render();
+          });
+          document.getElementById('hoyToggleSyllables').addEventListener('click', () => {
+            showSyllables = !showSyllables;
+            render();
+          });
+          document.getElementById('hoyToggleMetro').addEventListener('click', () => {
+            showMetronome = !showMetronome;
+            if (!showMetronome) stopMetronome();
+            render();
+          });
+          const metroPlay = document.getElementById('metroPlayBtn');
+          if (metroPlay) {
+            metroPlay.addEventListener('click', () => {
+              const exp = getActiveExp();
+              if (metroRunning) stopMetronome();
+              else startMetronome(getExpBpm(exp));
+              render();
+            });
+            document.getElementById('metroMinus').addEventListener('click', () => {
+              const exp = getActiveExp();
+              exp.bpm = Math.max(40, getExpBpm(exp) - 2);
+              saveState();
+              if (metroRunning) startMetronome(exp.bpm);
+              render();
+            });
+            document.getElementById('metroPlus').addEventListener('click', () => {
+              const exp = getActiveExp();
+              exp.bpm = Math.min(220, getExpBpm(exp) + 2);
+              saveState();
+              if (metroRunning) startMetronome(exp.bpm);
+              render();
+            });
+          }
+          const hoyLetra = document.getElementById('hoyLetraInput');
+          let __hoyLastSaved = getActiveExp().letra || '';
+          let __hoyUndoTimer = null;
+          hoyLetra.addEventListener('input', () => {
+            const exp = getActiveExp();
+            const val = hoyLetra.value;
+            exp.letra = val;
+            saveState();
+            if (showSyllables) {
+              const sp = document.getElementById('syllablesPanel');
+              if (sp) {
+                const lines = val.split('\n').filter(l => l.trim().length > 0);
+                sp.innerHTML = lines.length ? lines.map(ln => `<div class="flex items-baseline gap-2 text-[11px]"><span class="px-1.5 py-0.5 rounded bg-zinc-800 font-mono font-bold text-amber-300 shrink-0">${countSpanishSyllables(ln)}</span><span class="text-zinc-300 truncate">${escapeHtml(ln)}</span></div>`).join('') : '<span class="text-[11px] text-zinc-500">Escribe versos arriba para contar sus sílabas.</span>';
+              }
+            }
+            clearTimeout(__hoyUndoTimer);
+            __hoyUndoTimer = setTimeout(() => {
+              if (val !== __hoyLastSaved) {
+                pushUndoSnapshot(exp, __hoyLastSaved, 'Edición automática');
+                __hoyLastSaved = val;
+                saveState();
+                const uBtn = document.getElementById('hoyUndoBtn');
+                const rBtn = document.getElementById('hoyRedoBtn');
+                if (uBtn) {
+                  uBtn.disabled = false;
+                  uBtn.textContent = `↩️ ${exp.undoStack.length}`;
+                  uBtn.className = 'px-2 py-1 rounded-lg border text-[11px] font-semibold transition bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700';
+                }
+                if (rBtn) {
+                  rBtn.disabled = true;
+                  rBtn.textContent = '↪️ ';
+                  rBtn.className = 'px-2 py-1 rounded-lg border text-[11px] font-semibold transition bg-zinc-950 border-zinc-800/60 text-zinc-600 cursor-not-allowed';
+                }
+              }
+            }, 700);
+          });
+          document.getElementById('hoyUndoBtn').addEventListener('click', () => {
+            const exp = getActiveExp();
+            if (undoLetra(exp)) {
+              render();
+              showToast('Paso atrás restaurado.');
+            }
+          });
+          document.getElementById('hoyRedoBtn').addEventListener('click', () => {
+            const exp = getActiveExp();
+            if (redoLetra(exp)) {
+              render();
+              showToast('Paso adelante restaurado.');
+            }
+          });
+          const sendDirectBtn = document.getElementById('hoySendDirectAI');
+          if (sendDirectBtn) sendDirectBtn.addEventListener('click', async () => {
+            const inputEl = document.getElementById('hoyDirectPrompt');
+            const userAsk = inputEl.value.trim();
+            if (!userAsk) {
+              showToast('Escribe una instrucción para la IA.');
+              return;
+            }
+            const exp = getActiveExp();
+            const rules = getRulesForExp(exp);
+            const fullPrompt = [
+              `=== CONTEXTO J64-OS (${exp.id} · ${exp.paso_codigo} · ${exp.version_codigo}) ===`,
+              `TESIS: ${exp.tesis || 'Sin definir'}`,
+              `ELEMENTOS PROTEGIDOS: ${exp.protegidos || 'Ninguno'}`,
+              '',
+              `LETRA / AVANCE ACTUAL:`,
+              (exp.letra || exp.captura_a3 || '(vacío)').trim(),
+              '',
+              `REGLAS ACTIVAS (${rules.length}):`,
+              ...rules.map(r => `- [${r.id}] ${r.texto}`),
+              '',
+              `PETICIÓN DEL CREADOR:`,
+              userAsk
+            ].join('\n');
+
+            const btn = document.getElementById('hoySendDirectAI');
+            const box = document.getElementById('hoyAiBox');
+            const respArea = document.getElementById('hoyAiResponse');
+            btn.disabled = true;
+            btn.textContent = '...';
+            try {
+              const { text, cfg } = await callAI(fullPrompt);
+              respArea.value = text;
+              box.classList.remove('hidden');
+              addEvent({
+                expediente_id: exp.id, flujo: exp.flujo || 'A', paso_codigo: exp.paso_codigo,
+                nivel: state.consoleNivel, freno: 'RESPETADO', agente: cfg.provider.toUpperCase(),
+                rev_ficha: exp.rev, resumen: `Consulta directa en Hoy (${cfg.model}): ${userAsk.slice(0, 60)}`
+              });
+              saveState();
+              updateSyncBadge();
+            } catch (err) {
+              respArea.value = 'ERROR DE API:\n' + (err && err.message ? err.message : String(err));
+              box.classList.remove('hidden');
+              showToast('Error al consultar la IA.');
+            } finally {
+              btn.disabled = false;
+              btn.textContent = 'Enviar';
+            }
+          });
+          const copyRespBtn = document.getElementById('hoyCopyAiResp');
+          if (copyRespBtn) copyRespBtn.addEventListener('click', () => {
+            copyTextToClipboard(document.getElementById('hoyAiResponse').value, 'Respuesta copiada.');
+          });
+          const applyRespBtn = document.getElementById('hoyApplyAiResp');
+          if (applyRespBtn) applyRespBtn.addEventListener('click', () => {
+            const val = document.getElementById('hoyAiResponse').value.trim();
+            if (!val) return;
+            const exp = getActiveExp();
+            pushUndoSnapshot(exp, exp.letra || '', 'Antes de IA');
+            exp.letra = val;
+            exp.rev += 1;
+            addEvent({
+              expediente_id: exp.id, flujo: exp.flujo || 'A', paso_codigo: exp.paso_codigo,
+              nivel: state.consoleNivel, freno: 'RESPETADO', agente: 'JEYCO',
+              rev_ficha: exp.rev, resumen: `Texto de IA aplicado en mesa principal (${exp.paso_codigo}).`
+            });
+            saveState();
+            render();
+            showToast('Letra actualizada.');
           });
         }
 
@@ -1431,6 +2086,9 @@
         }
 
         if (state.activeTab === 'captura') {
+          document.getElementById('capturaVoiceBtn').addEventListener('click', () => {
+            startVoiceDictation('captura_a3');
+          });
           const area = document.getElementById('capturaTextarea');
           area.addEventListener('input', () => {
             const exp = getActiveExp();
@@ -1581,10 +2239,11 @@
           document.querySelectorAll('.exp-rollback-btn').forEach(b => {
             b.addEventListener('click', () => {
               const item = state.expedientes.find(e => e.id === b.dataset.rollbackExp);
+              ensureExpFields(item);
               openModal(`
-                <div class="space-y-3">
-                  <h3 class="text-sm font-bold text-white">Rollback de Puntero · ${escapeHtml(item.id)}</h3>
-                  <p class="text-xs text-zinc-400">Selecciona la versión a la que deseas apuntar (cero borrado: la actual se conserva).</p>
+                <div class="space-y-3 max-h-[82vh] overflow-y-auto pr-1">
+                  <h3 class="text-sm font-bold text-white">Rollback y Comparador (Diff) · ${escapeHtml(item.id)}</h3>
+                  <p class="text-xs text-zinc-400">Toca una versión para comparar sus cambios antes de restaurar:</p>
                   <div class="space-y-1.5">
                     ${item.versiones.map(v => `
                       <button type="button" data-ver="${escapeHtml(v)}" class="pick-ver-btn w-full text-left px-3 py-2 rounded-xl border ${v === item.version_codigo ? 'bg-amber-500/15 border-amber-500 text-amber-300' : 'bg-zinc-950 border-zinc-800 text-zinc-200'} text-xs font-mono">
@@ -1592,35 +2251,63 @@
                       </button>
                     `).join('')}
                   </div>
+                  <div id="diffPreviewBox" class="hidden space-y-2 pt-2 border-t border-zinc-800">
+                    <div class="text-[11px] font-semibold text-zinc-300" id="diffTitle">Comparación</div>
+                    <div id="diffLines" class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-[11px] font-mono space-y-1 max-h-40 overflow-y-auto"></div>
+                    <button id="confirmDiffRollback" type="button" class="w-full py-2 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Confirmar Rollback</button>
+                  </div>
                   <button id="closeRollback" type="button" class="w-full py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cerrar</button>
                 </div>
               `);
               document.getElementById('closeRollback').addEventListener('click', closeModal);
+              let selectedVer = null;
               document.querySelectorAll('.pick-ver-btn').forEach(vb => {
                 vb.addEventListener('click', () => {
                   const targetV = vb.dataset.ver;
-                  ensureExpFields(item);
-                  item.snapshots[item.version_codigo] = {
-                    letra: item.letra || '',
-                    suno_prompt: item.suno_prompt || '',
-                    captura_a3: item.captura_a3 || '',
-                    tesis: item.tesis || ''
-                  };
-                  item.version_codigo = targetV;
-                  const snap = item.snapshots[targetV];
-                  if (snap) {
-                    item.letra = snap.letra || '';
-                    item.suno_prompt = snap.suno_prompt || '';
-                    item.captura_a3 = snap.captura_a3 || '';
-                    if (snap.tesis) item.tesis = snap.tesis;
+                  if (targetV === item.version_codigo) {
+                    showToast('Esa ya es la versión vigente.');
+                    return;
                   }
-                  item.rev += 1;
-                  addEvent({ expediente_id: item.id, flujo: 'B', paso_codigo: 'C10', nivel: 'L2', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Rollback a versión ${targetV} con restauración de texto.` });
-                  saveState();
-                  closeModal();
-                  render();
-                  showToast(`Restaurado a ${targetV}.`);
+                  selectedVer = targetV;
+                  const snap = item.snapshots[targetV] || { letra: '' };
+                  const currLines = (item.letra || '').split('\n').map(x => x.trim()).filter(Boolean);
+                  const targLines = (snap.letra || '').split('\n').map(x => x.trim()).filter(Boolean);
+                  const removed = currLines.filter(l => !targLines.includes(l));
+                  const added = targLines.filter(l => !currLines.includes(l));
+                  const box = document.getElementById('diffPreviewBox');
+                  const diffEl = document.getElementById('diffLines');
+                  document.getElementById('diffTitle').textContent = `Cambios al volver a ${targetV}:`;
+                  const rows = [
+                    ...removed.map(l => `<div class="text-rose-400">- ${escapeHtml(l)}</div>`),
+                    ...added.map(l => `<div class="text-emerald-400">+ ${escapeHtml(l)}</div>`)
+                  ];
+                  diffEl.innerHTML = rows.length ? rows.join('') : '<div class="text-zinc-500">Sin diferencias de texto en la letra.</div>';
+                  box.classList.remove('hidden');
                 });
+              });
+              document.getElementById('confirmDiffRollback').addEventListener('click', () => {
+                if (!selectedVer) return;
+                pushUndoSnapshot(item, item.letra || '', `Antes de Rollback a ${selectedVer}`);
+                item.snapshots[item.version_codigo] = {
+                  letra: item.letra || '',
+                  suno_prompt: item.suno_prompt || '',
+                  captura_a3: item.captura_a3 || '',
+                  tesis: item.tesis || ''
+                };
+                item.version_codigo = selectedVer;
+                const snap = item.snapshots[selectedVer];
+                if (snap) {
+                  item.letra = snap.letra || '';
+                  item.suno_prompt = snap.suno_prompt || '';
+                  item.captura_a3 = snap.captura_a3 || '';
+                  if (snap.tesis) item.tesis = snap.tesis;
+                }
+                item.rev += 1;
+                addEvent({ expediente_id: item.id, flujo: 'B', paso_codigo: 'C10', nivel: 'L2', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Rollback a versión ${selectedVer} con comparador Diff.` });
+                saveState();
+                closeModal();
+                render();
+                showToast(`Restaurado a ${selectedVer}.`);
               });
             });
           });
@@ -1777,6 +2464,11 @@
       }
 
       function render() {
+        const hdr = document.getElementById('appHeader');
+        const nav = document.getElementById('appBottomNav');
+        const isFocus = focusMode && state.activeTab === 'hoy';
+        if (hdr) hdr.classList.toggle('hidden', isFocus);
+        if (nav) nav.classList.toggle('hidden', isFocus);
         const main = document.getElementById('appMain');
         if (state.activeTab === 'hoy') main.innerHTML = renderHoy();
         else if (state.activeTab === 'consola') main.innerHTML = renderConsola();
