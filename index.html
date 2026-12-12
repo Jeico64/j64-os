@@ -359,6 +359,15 @@
       let metroRunning = false;
       let metroTimer = null;
       let metroCtx = null;
+      let metroStep = 0;
+      let metroBeats = 4; // 4/4, 3/4, 2/4, 6/8
+      let metroSound = 'click'; // click, wood, rim, beep
+      let metroTapTimes = [];
+      let voiceActive = false;
+      let voiceRec = null;
+      let voiceTarget = 'letra';
+      let voiceBaseText = '';
+      let voiceInterimText = '';
 
       function getExpBpm(exp) {
         if (exp && exp.bpm) return exp.bpm;
@@ -367,48 +376,192 @@
         return m ? Math.min(220, Math.max(40, parseInt(m[1], 10))) : 90;
       }
 
-      function countSpanishSyllables(line) {
-        const clean = String(line || '').replace(/\[[^\]]*\]/g, '').replace(/\([^)]*\)/g, '').trim().toLowerCase();
-        if (!clean) return 0;
-        const words = clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zñ\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
-        let total = 0;
-        for (const w of words) {
-          const groups = w.match(/[aeiouy]+/g);
-          total += groups ? groups.length : 0;
-        }
-        // Basic sinalefa approximation between adjacent words ending/starting in vowel
-        for (let i = 0; i < words.length - 1; i++) {
-          if (/[aeiouy]$/.test(words[i]) && /^[aeiouyh]/.test(words[i + 1])) {
-            total = Math.max(1, total - 1);
+      function syllabifySpanishWord(origWord) {
+        const clean = origWord.replace(/[^a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]/g, '');
+        if (!clean) return [];
+        const chars = Array.from(clean);
+        const low = chars.map(c => c.toLowerCase());
+        const isV = c => 'aeiouáéíóúü'.includes(c);
+        const isWeak = c => 'iuü'.includes(c);
+        const isStrong = c => 'aeoáéíóú'.includes(c); // í, ú act as strong (hiato)
+        const vowels = [];
+        let i = 0;
+        while (i < low.length) {
+          if (isV(low[i])) {
+            let start = i;
+            let end = i;
+            while (end + 1 < low.length && isV(low[end + 1])) {
+              const a = low[end], b = low[end + 1];
+              if (isStrong(a) && isStrong(b)) break; // hiato (a-e, í-a, e-ó)
+              end += 1;
+            }
+            vowels.push({ start, end });
+            i = end + 1;
+          } else {
+            i += 1;
           }
         }
-        return total;
+        if (vowels.length <= 1) return [clean];
+        const inseparable = ['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','tr','ch','ll','rr'];
+        const splits = [0];
+        for (let v = 0; v < vowels.length - 1; v++) {
+          const cStart = vowels[v].end + 1;
+          const cEnd = vowels[v + 1].start - 1;
+          const cCount = cEnd - cStart + 1;
+          if (cCount <= 0) {
+            splits.push(vowels[v + 1].start);
+          } else if (cCount === 1) {
+            splits.push(cStart);
+          } else if (cCount === 2) {
+            const pair = low[cStart] + low[cStart + 1];
+            splits.push(inseparable.includes(pair) ? cStart : cStart + 1);
+          } else {
+            const lastTwo = low[cEnd - 1] + low[cEnd];
+            splits.push(inseparable.includes(lastTwo) ? cEnd - 1 : cEnd);
+          }
+        }
+        const out = [];
+        for (let s = 0; s < splits.length; s++) {
+          const from = splits[s];
+          const to = s + 1 < splits.length ? splits[s + 1] : chars.length;
+          out.push(chars.slice(from, to).join(''));
+        }
+        return out;
+      }
+
+      function getWordStressType(sylls) {
+        if (!sylls || !sylls.length) return 'Grave';
+        if (sylls.length === 1) return 'Aguda (+1)';
+        let stressedFromEnd = -1;
+        for (let i = 0; i < sylls.length; i++) {
+          if (/[áéíóúÁÉÍÓÚ]/.test(sylls[i])) {
+            stressedFromEnd = sylls.length - 1 - i;
+            break;
+          }
+        }
+        if (stressedFromEnd === -1) {
+          const lastWord = sylls.join('').toLowerCase();
+          stressedFromEnd = /[aeiouns]$/.test(lastWord) ? 1 : 0;
+        }
+        if (stressedFromEnd === 0) return 'Aguda (+1)';
+        if (stressedFromEnd === 1) return 'Grave (0)';
+        return 'Esdrújula (-1)';
+      }
+
+      function analyzeVerseLine(line) {
+        const raw = String(line || '').trim();
+        if (!raw) return null;
+        if (/^\[.*\]$/.test(raw)) {
+          return { isTag: true, raw };
+        }
+        const clean = raw.replace(/\[[^\]]*\]/g, '').replace(/\([^)]*\)/g, '').trim();
+        if (!clean) return null;
+        const rawWords = clean.split(/\s+/).filter(Boolean);
+        const wordData = [];
+        for (const rw of rawWords) {
+          const sylls = syllabifySpanishWord(rw);
+          if (sylls.length) {
+            wordData.push({ orig: rw, sylls });
+          }
+        }
+        if (!wordData.length) return null;
+
+        let gramCount = 0;
+        const sinalefas = [];
+        const parts = [];
+        for (let w = 0; w < wordData.length; w++) {
+          const cur = wordData[w];
+          gramCount += cur.sylls.length;
+          let joinedPrev = false;
+          if (w > 0) {
+            const prev = wordData[w - 1];
+            const prevEnd = prev.sylls[prev.sylls.length - 1].toLowerCase().replace(/[^a-záéíóúü]/g, '');
+            const curStart = cur.sylls[0].toLowerCase().replace(/[^a-záéíóúü]/g, '');
+            if (/[aeiouáéíóúü]$/.test(prevEnd) && /^h?[aeiouáéíóúü]/.test(curStart)) {
+              joinedPrev = true;
+              sinalefas.push(`${prev.sylls[prev.sylls.length - 1]}‿${cur.sylls[0]}`);
+            }
+          }
+          const hyphenWord = cur.sylls.join('-');
+          if (w === 0) {
+            parts.push(hyphenWord);
+          } else if (joinedPrev) {
+            parts[parts.length - 1] = parts[parts.length - 1] + ' ‿ ' + hyphenWord;
+          } else {
+            parts.push(' · ' + hyphenWord);
+          }
+        }
+
+        const lastWordSylls = wordData[wordData.length - 1].sylls;
+        const stressLabel = getWordStressType(lastWordSylls);
+        let metricAdjust = 0;
+        if (stressLabel.startsWith('Aguda')) metricAdjust = 1;
+        else if (stressLabel.startsWith('Esdrújula')) metricAdjust = -1;
+
+        const baseAfterSinalefa = Math.max(1, gramCount - sinalefas.length);
+        const poeticTotal = Math.max(1, baseAfterSinalefa + metricAdjust);
+
+        return {
+          isTag: false,
+          raw,
+          separated: parts.join(''),
+          gramCount,
+          sinalefas,
+          stressLabel,
+          metricAdjust,
+          poeticTotal
+        };
+      }
+
+      function countSpanishSyllables(line) {
+        const res = analyzeVerseLine(line);
+        return res && !res.isTag ? res.poeticTotal : 0;
       }
 
       function playMetroClick() {
         try {
           if (!metroCtx) metroCtx = new (window.AudioContext || window.webkitAudioContext)();
           if (metroCtx.state === 'suspended') metroCtx.resume();
+          const beatIdx = metroStep % metroBeats;
+          const isAccent = beatIdx === 0;
+          metroStep += 1;
+
           const osc = metroCtx.createOscillator();
           const gain = metroCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(880, metroCtx.currentTime);
-          gain.gain.setValueAtTime(0.18, metroCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, metroCtx.currentTime + 0.05);
+          if (metroSound === 'wood') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(isAccent ? 1150 : 760, metroCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(isAccent ? 520 : 340, metroCtx.currentTime + 0.045);
+          } else if (metroSound === 'rim') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(isAccent ? 1400 : 920, metroCtx.currentTime);
+          } else if (metroSound === 'beep') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(isAccent ? 1046 : 523, metroCtx.currentTime);
+          } else {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(isAccent ? 1240 : 820, metroCtx.currentTime);
+          }
+          gain.gain.setValueAtTime(isAccent ? 0.28 : 0.15, metroCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, metroCtx.currentTime + 0.055);
           osc.connect(gain);
           gain.connect(metroCtx.destination);
           osc.start();
-          osc.stop(metroCtx.currentTime + 0.055);
-          const dot = document.getElementById('metroBeatDot');
-          if (dot) {
-            dot.classList.add('scale-150', 'bg-amber-400');
-            setTimeout(() => dot.classList.remove('scale-150', 'bg-amber-400'), 110);
-          }
+          osc.stop(metroCtx.currentTime + 0.06);
+
+          document.querySelectorAll('.metro-led').forEach((el, idx) => {
+            if (idx === beatIdx) {
+              el.className = `metro-led w-3 h-3 rounded-full transition-transform scale-125 ${isAccent ? 'bg-amber-400 shadow-sm shadow-amber-400' : 'bg-emerald-400'}`;
+            } else {
+              el.className = 'metro-led w-2.5 h-2.5 rounded-full bg-zinc-700 transition-transform';
+            }
+          });
         } catch (e) {}
       }
 
       function stopMetronome() {
         metroRunning = false;
+        metroStep = 0;
         if (metroTimer) {
           clearInterval(metroTimer);
           metroTimer = null;
@@ -418,6 +571,7 @@
       function startMetronome(bpm) {
         stopMetronome();
         metroRunning = true;
+        metroStep = 0;
         playMetroClick();
         metroTimer = setInterval(playMetroClick, Math.round(60000 / bpm));
       }
@@ -637,39 +791,13 @@
           btn.disabled = true;
           btn.textContent = 'Consultando...';
           try {
-            let reply = '';
-            if (cfg.provider === 'gemini') {
-              const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
-              const r = await fetch(gUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: [{ parts: [{ text: built.prompt }] }] })
-              });
-              const d = await r.json().catch(() => ({}));
-              if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
-              reply = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0].text) || '';
-            } else {
-              const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${cfg.apiKey}`,
-                  'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                  model: cfg.model || 'x-ai/grok-3-mini',
-                  messages: [{ role: 'user', content: built.prompt }]
-                })
-              });
-              const d = await r.json().catch(() => ({}));
-              if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
-              reply = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '';
-            }
-            respArea.value = reply.trim();
+            const { text: reply, cfg: usedCfg } = await callAI(built.prompt);
+            respArea.value = reply;
             box.classList.remove('hidden');
             addEvent({
               expediente_id: exp.id, flujo: state.consoleFlujo, paso_codigo: exp.paso_codigo,
-              nivel: state.consoleNivel, freno: 'RESPETADO', agente: cfg.provider.toUpperCase(),
-              rev_ficha: exp.rev, resumen: `Ajuste rápido ejecutado vía API (${cfg.model}).`
+              nivel: state.consoleNivel, freno: 'RESPETADO', agente: usedCfg.provider.toUpperCase(),
+              rev_ficha: exp.rev, resumen: `Ajuste rápido ejecutado vía API (${usedCfg.model}).`
             });
             saveState();
             updateSyncBadge();
@@ -782,7 +910,15 @@
         if (e.target.id === 'modalOverlay') closeModal();
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeModal();
+        if (e.key === 'Escape') {
+          const overlay = document.getElementById('modalOverlay');
+          if (overlay && !overlay.classList.contains('hidden')) {
+            closeModal();
+          } else if (focusMode) {
+            focusMode = false;
+            render();
+          }
+        }
       });
       window.addEventListener('pagehide', () => {
         saveState();
@@ -816,10 +952,8 @@
           return;
         }
         if (!googleAccessToken) {
-          pendingList.forEach(e => { e.sync_status = 'SINCRONIZADO'; });
-          saveState();
-          render();
-          showToast(`${pendingList.length} evento(s) marcados (modo local; conecta Google en ⚙️ para subir a Sheets).`);
+          showToast(`${pendingList.length} evento(s) siguen pendientes en dispositivo. Conecta Google en ⚙️ para subirlos a Sheets.`);
+          openConnectionsModal();
           return;
         }
         try {
@@ -837,13 +971,18 @@
             },
             body: JSON.stringify({ values: rows })
           });
+          if (res.status === 401) {
+            googleAccessToken = null;
+            document.getElementById('headerSubtitle').textContent = 'Jeik64studios · Sesión expirada';
+            throw new Error('401');
+          }
           if (!res.ok) throw new Error('HTTP ' + res.status);
           pendingList.forEach(e => { e.sync_status = 'SINCRONIZADO'; });
           saveState();
           render();
           showToast(`${pendingList.length} evento(s) subidos a Google Sheets.`);
         } catch (err) {
-          showToast('Error al subir a Sheets: revisa tu sesión en ⚙️.');
+          showToast(err.message === '401' ? 'Tu sesión de Google expiró (1h). Reconecta en ⚙️.' : 'Error al subir a Sheets: los eventos siguen pendientes.');
         }
       }
 
@@ -881,10 +1020,39 @@
           const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${MASTER_SHEET_ID}/values/${range}`, {
             headers: { 'Authorization': `Bearer ${googleAccessToken}` }
           });
+          if (res.status === 401) {
+            googleAccessToken = null;
+            document.getElementById('headerSubtitle').textContent = 'Jeik64studios · Sesión expirada';
+            showToast('Tu sesión de Google expiró. Reconecta en ⚙️.');
+            return;
+          }
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
-          const count = (data.values || []).length;
-          showToast(`Lectura de Sheets exitosa (${count} filas de reglas verificadas).`);
+          const rows = (data.values || []).filter(r => r && r[0] && String(r[0]).trim().startsWith('ERR-'));
+          if (rows.length > 0) {
+            const parsedRules = rows.map(r => {
+              const rawEstado = String(r[5] || r[3] || 'ACTIVA').trim().toUpperCase();
+              const isActiva = rawEstado.includes('ACTIV');
+              const texto = [r[2], r[3], r[4]].filter(x => x && !String(x).toUpperCase().includes('ACTIV') && !String(x).toUpperCase().includes('OBSOLET')).join(' — ') || String(r[2] || r[1] || '');
+              return {
+                id: String(r[0]).trim(),
+                alcance_tipo: String(r[1] || 'GLOBAL').trim().toUpperCase().includes('ALB') ? 'ALBUM' : String(r[1] || '').trim().toUpperCase().includes('OBR') ? 'OBRA' : 'GLOBAL',
+                alcance_id: String(r[1] || '').trim().toUpperCase().includes('ALB') ? 'ALB-01' : 'ALL',
+                estado: isActiva ? 'ACTIVA' : 'OBSOLETA',
+                vigente_desde: nowISO().slice(0, 10),
+                sustituye_a: '',
+                texto: texto.trim()
+              };
+            });
+            const byId = new Map(state.reglas.map(x => [x.id, x]));
+            parsedRules.forEach(pr => {
+              if (pr.texto) byId.set(pr.id, Object.assign({}, byId.get(pr.id) || {}, pr));
+            });
+            state.reglas = Array.from(byId.values());
+            saveState();
+            render();
+          }
+          showToast(`Sincronizado: ${(data.values || []).length} filas leídas de Sheets.`);
         } catch (e) {
           showToast('Error al leer Google Sheets.');
         }
@@ -896,7 +1064,8 @@
           throw new Error('Primero guarda tu API Key en ⚙️ Conexiones.');
         }
         if (cfg.provider === 'gemini') {
-          const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model || 'gemini-3.5-flash-lite')}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+          const modelName = cfg.model || 'gemini-3.5-flash-lite';
+          const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
           const r = await fetch(gUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -904,22 +1073,25 @@
           });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
-          return { text: ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0].text) || '').trim(), cfg };
+          return { text: ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0].text) || '').trim(), cfg: Object.assign({}, cfg, { model: modelName }) };
         } else {
+          const modelName = cfg.model || 'x-ai/grok-3-mini';
           const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
             method: 'POST',
             headers: {
               'Authorization': `Bearer ${cfg.apiKey}`,
-              'Content-Type': 'application/json'
+              'Content-Type': 'application/json',
+              'HTTP-Referer': window.location.origin || 'https://jeik64studios.local',
+              'X-Title': 'J64-OS v1.0'
             },
             body: JSON.stringify({
-              model: cfg.model || 'x-ai/grok-3-mini',
+              model: modelName,
               messages: [{ role: 'user', content: promptText }]
             })
           });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
-          return { text: ((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '').trim(), cfg };
+          return { text: ((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '').trim(), cfg: Object.assign({}, cfg, { model: modelName }) };
         }
       }
 
@@ -1057,33 +1229,171 @@
         }
       }
 
-      function startVoiceDictation(targetField) {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) {
-          showToast('Tu navegador no soporta dictado por voz; usa el micrófono del teclado.');
+      function getMicSvg(active) {
+        if (active) {
+          return `<svg class="w-4 h-4 text-rose-400 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`;
+        }
+        return `<svg class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22" class="text-rose-400"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`;
+      }
+
+      function getMetronomeSvg(active) {
+        return `<svg class="w-3.5 h-3.5 ${active ? 'text-amber-300' : 'text-zinc-300'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21h12L15 3H9L6 21z"/><line x1="12" y1="17" x2="18" y2="7"/><circle cx="16.5" cy="9.5" r="1.5" fill="currentColor"/></svg>`;
+      }
+
+      function stopVoiceDictation(silent = false) {
+        voiceActive = false;
+        voiceInterimText = '';
+        if (voiceRec) {
+          try { voiceRec.onend = null; voiceRec.stop(); } catch (e) {}
+          voiceRec = null;
+        }
+        updateVoiceButtonsUI();
+        if (!silent) showToast('Dictado por voz detenido.');
+      }
+
+      function updateVoiceButtonsUI() {
+        const hoyBtn = document.getElementById('hoyVoiceBtn');
+        if (hoyBtn) {
+          hoyBtn.innerHTML = getMicSvg(voiceActive && voiceTarget === 'letra');
+          hoyBtn.className = voiceActive && voiceTarget === 'letra'
+            ? 'px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-500/60 text-xs font-semibold flex items-center gap-1'
+            : 'px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-semibold flex items-center gap-1';
+        }
+        const capBtn = document.getElementById('capturaVoiceBtn');
+        if (capBtn) {
+          capBtn.innerHTML = `${getMicSvg(voiceActive && voiceTarget === 'captura_a3')}<span>${voiceActive && voiceTarget === 'captura_a3' ? 'Escuchando' : 'Dictar'}</span>`;
+        }
+      }
+
+      function toggleVoiceDictation(targetField) {
+        if (voiceActive) {
+          stopVoiceDictation();
           return;
         }
-        const rec = new SR();
-        rec.lang = 'es-MX';
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
-        showToast('🎙️ Escuchando... habla ahora');
-        rec.onresult = (event) => {
-          const transcript = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript.trim() : '';
-          if (!transcript) return;
-          const exp = getActiveExp();
-          if (targetField === 'captura_a3') {
-            exp.captura_a3 = ((exp.captura_a3 || '').trim() ? exp.captura_a3.trim() + '\n' : '') + transcript;
-          } else {
-            pushUndoSnapshot(exp, exp.letra || '', 'Antes de dictado');
-            exp.letra = ((exp.letra || '').trim() ? exp.letra.trim() + '\n' : '') + transcript;
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          showToast('Tu navegador no soporta dictado en vivo; usa el micrófono del teclado.');
+          return;
+        }
+        const exp = getActiveExp();
+        voiceTarget = targetField;
+        voiceActive = true;
+        voiceInterimText = '';
+        if (targetField === 'captura_a3') {
+          voiceBaseText = (exp.captura_a3 || '').trim();
+        } else {
+          pushUndoSnapshot(exp, exp.letra || '', 'Antes de dictado continuo');
+          voiceBaseText = (exp.letra || '').trim();
+        }
+        updateVoiceButtonsUI();
+        showToast('🎙️ Micrófono activo: habla y se escribirá en vivo...');
+
+        function launchRecognizer() {
+          if (!voiceActive) return;
+          const rec = new SR();
+          voiceRec = rec;
+          rec.lang = 'es-MX';
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.maxAlternatives = 1;
+
+          rec.onresult = (event) => {
+            let finalChunk = '';
+            let interimChunk = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const t = event.results[i][0].transcript;
+              if (event.results[i].isFinal) {
+                finalChunk += t;
+              } else {
+                interimChunk += t;
+              }
+            }
+            if (finalChunk.trim()) {
+              const cleanFinal = finalChunk.trim();
+              voiceBaseText = voiceBaseText ? (voiceBaseText + '\n' + cleanFinal) : cleanFinal;
+              voiceInterimText = '';
+            } else {
+              voiceInterimText = interimChunk.trim();
+            }
+
+            const composed = voiceInterimText
+              ? (voiceBaseText ? (voiceBaseText + '\n' + voiceInterimText) : voiceInterimText)
+              : voiceBaseText;
+
+            const curExp = getActiveExp();
+            if (voiceTarget === 'captura_a3') {
+              curExp.captura_a3 = composed;
+              const area = document.getElementById('capturaTextarea');
+              if (area) {
+                area.value = composed;
+                area.scrollTop = area.scrollHeight;
+              }
+            } else {
+              curExp.letra = composed;
+              const area = document.getElementById('hoyLetraInput');
+              if (area) {
+                area.value = composed;
+                area.scrollTop = area.scrollHeight;
+              }
+              if (showSyllables) refreshSyllablesPanel(composed);
+            }
+            saveState();
+          };
+
+          rec.onerror = (ev) => {
+            if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+              stopVoiceDictation(true);
+              showToast('Permiso de micrófono bloqueado en el navegador.');
+            }
+          };
+
+          rec.onend = () => {
+            if (voiceActive) {
+              // Auto-restart while toggle stays active
+              setTimeout(() => { if (voiceActive) launchRecognizer(); }, 180);
+            }
+          };
+
+          try { rec.start(); } catch (e) {}
+        }
+
+        launchRecognizer();
+      }
+
+      function refreshSyllablesPanel(textVal) {
+        const sp = document.getElementById('syllablesPanel');
+        if (!sp) return;
+        const lines = String(textVal || '').split('\n').filter(l => l.trim().length > 0);
+        if (!lines.length) {
+          sp.innerHTML = '<span class="text-[11px] text-zinc-500">Escribe versos arriba para analizar sílabas, sinalefas y acento final.</span>';
+          return;
+        }
+        sp.innerHTML = lines.map(ln => {
+          const info = analyzeVerseLine(ln);
+          if (!info) return '';
+          if (info.isTag) {
+            return `<div class="text-[10px] font-mono font-bold text-indigo-300 pt-1">${escapeHtml(info.raw)}</div>`;
           }
-          saveState();
-          render();
-          showToast('Voz agregada.');
-        };
-        rec.onerror = () => showToast('No se pudo captar voz; intenta de nuevo.');
-        rec.start();
+          const badges = [];
+          if (info.sinalefas.length) {
+            badges.push(`<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px]">Sinalefa (${info.sinalefas.length}): ${escapeHtml(info.sinalefas.join(', '))}</span>`);
+          }
+          badges.push(`<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px]">${escapeHtml(info.stressLabel)}</span>`);
+          if (info.gramCount !== info.poeticTotal) {
+            badges.push(`<span class="text-[10px] text-zinc-500">Gram: ${info.gramCount}</span>`);
+          }
+          return `
+            <div class="bg-zinc-900/90 border border-zinc-800/80 rounded-lg p-2 space-y-1">
+              <div class="flex items-start gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 font-mono font-bold text-xs text-amber-300 shrink-0">${info.poeticTotal}</span>
+                <div class="text-xs text-zinc-100 leading-snug break-words">${escapeHtml(info.separated)}</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1 pl-7">
+                ${badges.join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       const CLICHE_PATTERNS = [
@@ -1194,7 +1504,7 @@
                 <option value="openrouter" ${cfg.provider === 'openrouter' ? 'selected' : ''}>OpenRouter (Grok, Claude, GPT, Gemini, Qwen)</option>
                 <option value="gemini" ${cfg.provider === 'gemini' ? 'selected' : ''}>Google Gemini API directa</option>
               </select>
-              <input id="cfgModel" type="text" value="${escapeHtml(cfg.model || '')}" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-mono text-white" placeholder="Ej. x-ai/grok-3-mini o gemini-2.5-flash" />
+              <input id="cfgModel" type="text" value="${escapeHtml(cfg.model || '')}" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-mono text-white" placeholder="Ej. x-ai/grok-3-mini o gemini-3.5-flash-lite" />
               <input id="cfgApiKey" type="password" value="${escapeHtml(cfg.apiKey || '')}" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-mono text-white" placeholder="Pega tu API Key (se guarda solo en tu cel)" />
               <button id="btnSaveApiCfg" type="button" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-zinc-950">Guardar configuración IA</button>
             </div>
@@ -1229,6 +1539,7 @@
       document.getElementById('bottomNav').addEventListener('click', (e) => {
         const btn = e.target.closest('.nav-btn');
         if (!btn) return;
+        if (voiceActive) stopVoiceDictation(true);
         state.activeTab = btn.dataset.tab;
         saveState();
         render();
@@ -1244,11 +1555,11 @@
         const bpm = getExpBpm(exp);
         const syllableLines = textoActual.split('\n').filter(l => l.trim().length > 0);
         return `
-          <section class="space-y-4">
-            <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3">
+          <section class="${focusMode ? 'fixed inset-0 z-40 bg-zinc-950 flex flex-col p-2.5 sm:p-5 overflow-hidden' : 'space-y-4'}">
+            <div class="${focusMode ? 'flex-1 flex flex-col max-w-3xl w-full mx-auto bg-zinc-900/95 border border-zinc-800 rounded-2xl p-3 sm:p-4 space-y-2.5 min-h-0' : 'bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3'}">
               ${!focusMode ? `
                 <div class="flex items-center justify-between gap-2">
-                  <label for="selectActiveExp" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Proyecto Activo (ERR-007)</label>
+                  <label for="selectActiveExp" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Proyecto Activo</label>
                   <span class="text-[11px] font-mono text-zinc-400">${escapeHtml(exp.paso_codigo)} · ${escapeHtml(exp.version_codigo)} · rev #${exp.rev}</span>
                 </div>
                 <select id="selectActiveExp" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-amber-500">
@@ -1259,19 +1570,30 @@
                   `).join('')}
                 </select>
 
-                <div class="text-xs text-zinc-300 bg-zinc-950/70 border border-zinc-800/60 rounded-xl p-3 space-y-1">
-                  <div><span class="text-zinc-500 font-semibold">Tesis:</span> ${escapeHtml(exp.tesis)}</div>
-                  <div><span class="text-zinc-500 font-semibold">Protegido:</span> ${escapeHtml(exp.protegidos)}</div>
+                <div class="text-xs text-zinc-300 bg-zinc-950/80 border border-zinc-800/80 rounded-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">Brújula de la Obra (IA)</span>
+                    <button id="hoyEditCompass" type="button" class="px-2 py-0.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-zinc-200">✏️ Editar brújula</button>
+                  </div>
+                  <div class="space-y-1">
+                    <div><span class="text-zinc-400 font-semibold">Idea central (Tesis):</span> <span class="text-zinc-200">${escapeHtml(exp.tesis)}</span></div>
+                    <div><span class="text-zinc-400 font-semibold">Candados (No tocar):</span> <span class="text-zinc-300">${escapeHtml(exp.protegidos)}</span></div>
+                  </div>
                 </div>
               ` : `
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-amber-400">${escapeHtml(exp.id)} · Modo Focus</span>
-                  <button id="hoyExitFocus" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs font-semibold text-white">Salir Focus</button>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-sm font-bold tracking-tight text-white">Modo Focus</span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-800/90 text-[10px] font-mono text-amber-400 truncate">${escapeHtml(exp.titulo.split('[')[0].trim())}</span>
+                  </div>
+                  <button id="hoyExitFocus" type="button" aria-label="Salir de Modo Focus" title="Salir de Modo Focus" class="w-8 h-8 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/80 text-zinc-200 flex items-center justify-center shrink-0 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
                 </div>
               `}
 
               <!-- Mesa de Trabajo de Letra y Avance -->
-              <div class="space-y-2 pt-1">
+              <div class="${focusMode ? 'flex-1 flex flex-col space-y-2 pt-0.5 min-h-0' : 'space-y-2 pt-1'}">
                 <div class="flex items-center justify-between gap-1.5 flex-wrap">
                   <span class="text-xs font-bold text-white">Letra actual</span>
                   <div class="flex items-center gap-1 flex-wrap">
@@ -1284,10 +1606,13 @@
                     <button id="hoyToggleSyllables" type="button" class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${showSyllables ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-zinc-800 border-zinc-700 text-zinc-200'}">
                       📏 Sílabas
                     </button>
-                    <button id="hoyToggleMetro" type="button" class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${showMetronome ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-zinc-800 border-zinc-700 text-zinc-200'}">
-                      🎵 ${bpm}
+                    <button id="hoyToggleMetro" type="button" title="Metrónomo" class="px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition ${showMetronome ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-zinc-800 border-zinc-700 text-zinc-200'}">
+                      ${getMetronomeSvg(showMetronome)}
+                      <span>${bpm}</span>
                     </button>
-                    <button id="hoyVoiceBtn" type="button" title="Dictar por voz" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">🎙️</button>
+                    <button id="hoyVoiceBtn" type="button" title="Dictado por voz continuo" class="${voiceActive && voiceTarget === 'letra' ? 'px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-500/60 text-xs font-semibold flex items-center gap-1' : 'px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-semibold flex items-center gap-1'}">
+                      ${getMicSvg(voiceActive && voiceTarget === 'letra')}
+                    </button>
                     <button id="hoyRhymeBtn" type="button" title="Clichés y Rimas" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">🔍</button>
                     ${!focusMode ? `
                       <button id="hoyEnterFocus" type="button" title="Modo Focus" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">🎯</button>
@@ -1298,30 +1623,44 @@
                 </div>
 
                 ${showMetronome ? `
-                  <div class="flex items-center justify-between gap-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2">
-                    <div class="flex items-center gap-2">
-                      <span id="metroBeatDot" class="w-2.5 h-2.5 rounded-full bg-zinc-600 transition-transform duration-100"></span>
-                      <span class="text-xs font-mono font-bold text-white"><span id="metroBpmVal">${bpm}</span> BPM</span>
+                  <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 space-y-2 shrink-0">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5">
+                        ${Array.from({ length: metroBeats }).map((_, i) => `<span class="metro-led w-2.5 h-2.5 rounded-full ${i === 0 ? 'bg-zinc-500' : 'bg-zinc-700'}"></span>`).join('')}
+                        <input id="metroBpmInput" type="number" min="40" max="220" value="${bpm}" class="w-14 ml-1 bg-zinc-900 border border-zinc-700 rounded-lg px-1.5 py-0.5 text-center text-xs font-mono font-bold text-amber-300 focus:outline-none focus:border-amber-500" />
+                        <span class="text-[10px] font-bold text-zinc-400">BPM</span>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <button id="metroMinus" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 text-xs font-bold text-white">-</button>
+                        <button id="metroPlus" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 text-xs font-bold text-white">+</button>
+                        <button id="metroTapBtn" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-zinc-200">TAP</button>
+                        <button id="metroPlayBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold ${metroRunning ? 'bg-rose-500 text-white' : 'bg-amber-500 text-zinc-950'}">${metroRunning ? '⏹' : '▶'}</button>
+                      </div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                      <button id="metroMinus" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs font-bold text-white">-</button>
-                      <button id="metroPlus" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs font-bold text-white">+</button>
-                      <button id="metroPlayBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold ${metroRunning ? 'bg-rose-500 text-white' : 'bg-amber-500 text-zinc-950'}">${metroRunning ? '⏹ Stop' : '▶ Play'}</button>
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                      <div class="flex items-center gap-1">
+                        <span class="text-zinc-500">Compás:</span>
+                        ${[4, 3, 6, 2].map(b => `
+                          <button type="button" data-beats="${b}" class="metro-beat-btn px-1.5 py-0.5 rounded font-mono ${metroBeats === b ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/40' : 'bg-zinc-900 text-zinc-400'}">${b === 6 ? '6/8' : b + '/4'}</button>
+                        `).join('')}
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <span class="text-zinc-500">Sonido:</span>
+                        <select id="metroSoundSelect" class="bg-zinc-900 border border-zinc-800 rounded px-1.5 py-0.5 text-[11px] text-zinc-200">
+                          <option value="click" ${metroSound === 'click' ? 'selected' : ''}>Clic</option>
+                          <option value="wood" ${metroSound === 'wood' ? 'selected' : ''}>Madera</option>
+                          <option value="rim" ${metroSound === 'rim' ? 'selected' : ''}>Aro</option>
+                          <option value="beep" ${metroSound === 'beep' ? 'selected' : ''}>Pulso</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
                 ` : ''}
 
-                <textarea id="hoyLetraInput" rows="${focusMode ? '16' : '7'}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500" placeholder="Aquí aparece tu letra actual. Escribe, pega o cárgala desde Drive...">${escapeHtml(textoActual)}</textarea>
+                <textarea id="hoyLetraInput" rows="${focusMode ? '20' : '7'}" class="${focusMode ? 'flex-1 w-full h-full min-h-0 resize-none bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 sm:p-4 text-sm sm:text-base text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500' : 'w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500'}" placeholder="Aquí aparece tu letra actual. Escribe, pega o cárgala desde Drive...">${escapeHtml(textoActual)}</textarea>
 
                 ${showSyllables ? `
-                  <div id="syllablesPanel" class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 space-y-1 max-h-44 overflow-y-auto">
-                    ${syllableLines.length ? syllableLines.map(ln => `
-                      <div class="flex items-baseline gap-2 text-[11px]">
-                        <span class="px-1.5 py-0.5 rounded bg-zinc-800 font-mono font-bold text-amber-300 shrink-0">${countSpanishSyllables(ln)}</span>
-                        <span class="text-zinc-300 truncate">${escapeHtml(ln)}</span>
-                      </div>
-                    `).join('') : '<span class="text-[11px] text-zinc-500">Escribe versos arriba para contar sus sílabas.</span>'}
-                  </div>
+                  <div id="syllablesPanel" class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 space-y-1.5 ${focusMode ? 'max-h-44 shrink-0' : 'max-h-56'} overflow-y-auto"></div>
                 ` : ''}
               </div>
 
@@ -1507,7 +1846,7 @@
                   <p class="text-xs text-zinc-400">${escapeHtml(exp.id)} — ${escapeHtml(exp.titulo)}</p>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <button id="capturaVoiceBtn" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white">🎙️ Dictar</button>
+                  <button id="capturaVoiceBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white flex items-center gap-1.5">${getMicSvg(voiceActive && voiceTarget === 'captura_a3')}<span>${voiceActive && voiceTarget === 'captura_a3' ? 'Escuchando' : 'Dictar'}</span></button>
                   <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-800 text-amber-300">ERR-008</span>
                 </div>
               </div>
@@ -1774,8 +2113,43 @@
           if (sdBtn) sdBtn.addEventListener('click', () => {
             saveLyricsToDrive(getActiveExp());
           });
+          if (showSyllables) {
+            refreshSyllablesPanel(getActiveExp().letra || getActiveExp().captura_a3 || '');
+          }
+          const editCompassBtn = document.getElementById('hoyEditCompass');
+          if (editCompassBtn) editCompassBtn.addEventListener('click', () => {
+            const exp = getActiveExp();
+            openModal(`
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-bold text-white">🧭 Brújula de ${escapeHtml(exp.id)}</h3>
+                  <button id="closeCompassModal" type="button" class="text-xs text-zinc-400">Cerrar</button>
+                </div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">Cada vez que pidas un ajuste o copies el paquete para IA, el sistema le envía estos dos candados para que no cambie el tema ni borre lo que ya aprobaste.</p>
+                <div class="space-y-1">
+                  <label class="block text-[11px] font-semibold text-zinc-300">Idea central (Tesis y BPM)</label>
+                  <textarea id="compassTesisInput" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-500">${escapeHtml(exp.tesis || '')}</textarea>
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[11px] font-semibold text-zinc-300">Candados protegidos (No tocar)</label>
+                  <textarea id="compassProtInput" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-500">${escapeHtml(exp.protegidos || '')}</textarea>
+                </div>
+                <button id="saveCompassBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Guardar brújula</button>
+              </div>
+            `);
+            document.getElementById('closeCompassModal').addEventListener('click', closeModal);
+            document.getElementById('saveCompassBtn').addEventListener('click', () => {
+              exp.tesis = document.getElementById('compassTesisInput').value.trim();
+              exp.protegidos = document.getElementById('compassProtInput').value.trim();
+              exp.rev += 1;
+              saveState();
+              closeModal();
+              render();
+              showToast('Brújula actualizada.');
+            });
+          });
           document.getElementById('hoyVoiceBtn').addEventListener('click', () => {
-            startVoiceDictation('letra');
+            toggleVoiceDictation('letra');
           });
           document.getElementById('hoyRhymeBtn').addEventListener('click', () => {
             openRhymeClicheModal(getActiveExp());
@@ -1821,6 +2195,53 @@
               if (metroRunning) startMetronome(exp.bpm);
               render();
             });
+            const bpmInp = document.getElementById('metroBpmInput');
+            if (bpmInp) {
+              bpmInp.addEventListener('change', () => {
+                const exp = getActiveExp();
+                const parsed = parseInt(bpmInp.value, 10);
+                if (!isNaN(parsed)) {
+                  exp.bpm = Math.min(220, Math.max(40, parsed));
+                  saveState();
+                  if (metroRunning) startMetronome(exp.bpm);
+                  render();
+                }
+              });
+            }
+            const tapBtn = document.getElementById('metroTapBtn');
+            if (tapBtn) {
+              tapBtn.addEventListener('click', () => {
+                const now = Date.now();
+                metroTapTimes = metroTapTimes.filter(t => now - t < 2500);
+                metroTapTimes.push(now);
+                if (metroTapTimes.length >= 2) {
+                  let sum = 0;
+                  for (let i = 1; i < metroTapTimes.length; i++) sum += (metroTapTimes[i] - metroTapTimes[i - 1]);
+                  const avg = sum / (metroTapTimes.length - 1);
+                  const exp = getActiveExp();
+                  exp.bpm = Math.min(220, Math.max(40, Math.round(60000 / avg)));
+                  saveState();
+                  if (metroRunning) startMetronome(exp.bpm);
+                  render();
+                } else {
+                  showToast('Sigue marcando el ritmo con TAP...');
+                }
+              });
+            }
+            document.querySelectorAll('.metro-beat-btn').forEach(bb => {
+              bb.addEventListener('click', () => {
+                metroBeats = parseInt(bb.dataset.beats, 10) || 4;
+                metroStep = 0;
+                render();
+              });
+            });
+            const sndSel = document.getElementById('metroSoundSelect');
+            if (sndSel) {
+              sndSel.addEventListener('change', () => {
+                metroSound = sndSel.value;
+                playMetroClick();
+              });
+            }
           }
           const hoyLetra = document.getElementById('hoyLetraInput');
           let __hoyLastSaved = getActiveExp().letra || '';
@@ -1831,11 +2252,7 @@
             exp.letra = val;
             saveState();
             if (showSyllables) {
-              const sp = document.getElementById('syllablesPanel');
-              if (sp) {
-                const lines = val.split('\n').filter(l => l.trim().length > 0);
-                sp.innerHTML = lines.length ? lines.map(ln => `<div class="flex items-baseline gap-2 text-[11px]"><span class="px-1.5 py-0.5 rounded bg-zinc-800 font-mono font-bold text-amber-300 shrink-0">${countSpanishSyllables(ln)}</span><span class="text-zinc-300 truncate">${escapeHtml(ln)}</span></div>`).join('') : '<span class="text-[11px] text-zinc-500">Escribe versos arriba para contar sus sílabas.</span>';
-              }
+              refreshSyllablesPanel(val);
             }
             clearTimeout(__hoyUndoTimer);
             __hoyUndoTimer = setTimeout(() => {
@@ -1954,10 +2371,21 @@
           });
           const stepLetra = document.getElementById('stepLetraInput');
           if (stepLetra) {
+            let __conLastSaved = getActiveExp().letra || '';
+            let __conUndoTimer = null;
             stepLetra.addEventListener('input', () => {
               const exp = getActiveExp();
-              exp.letra = stepLetra.value;
+              const val = stepLetra.value;
+              exp.letra = val;
               saveState();
+              clearTimeout(__conUndoTimer);
+              __conUndoTimer = setTimeout(() => {
+                if (val !== __conLastSaved) {
+                  pushUndoSnapshot(exp, __conLastSaved, 'Edición en Consola');
+                  __conLastSaved = val;
+                  saveState();
+                }
+              }, 700);
             });
           }
           const stepNota = document.getElementById('stepNotaInput');
@@ -2062,7 +2490,8 @@
                 return;
               }
 
-              if (currentIdx === -1 || targetIdx > currentIdx + 1) {
+              const switchingFlujo = (state.consoleFlujo === 'B' && String(exp.paso_codigo || '').startsWith('A')) || (state.consoleFlujo === 'A' && String(exp.paso_codigo || '').startsWith('C'));
+              if ((switchingFlujo && targetIdx > 0) || (!switchingFlujo && (currentIdx === -1 || targetIdx > currentIdx + 1))) {
                 openAmbarModal(exp, targetStep);
                 return;
               }
@@ -2087,7 +2516,7 @@
 
         if (state.activeTab === 'captura') {
           document.getElementById('capturaVoiceBtn').addEventListener('click', () => {
-            startVoiceDictation('captura_a3');
+            toggleVoiceDictation('captura_a3');
           });
           const area = document.getElementById('capturaTextarea');
           area.addEventListener('input', () => {
@@ -2323,9 +2752,17 @@
               }
               item.estado = 'BIFURCADO';
               item.rev += 1;
+              const childBase = {
+                album: item.album, estado: 'ACTIVO', parent_id: item.id, rev: 1,
+                flujo: 'A', paso_codigo: 'A3', version_codigo: 'V0.1-INIT',
+                tesis: item.tesis, protegidos: item.protegidos,
+                captura_a3: item.captura_a3 || '', letra: item.letra || '',
+                suno_prompt: item.suno_prompt || '', versiones: ['V0.1-INIT'],
+                notas_pasos: Object.assign({}, item.notas_pasos || {}), ultimo_evt: 'BIF'
+              };
               state.expedientes.unshift(
-                { id: idB, titulo: `${item.titulo} [Hermana B]`, album: item.album, estado: 'ACTIVO', parent_id: item.id, rev: 1, flujo: 'A', paso_codigo: 'A3', version_codigo: 'V0.1-INIT', tesis: item.tesis, protegidos: item.protegidos, captura_a3: '', suno_prompt: '', versiones: ['V0.1-INIT'], ultimo_evt: 'BIF' },
-                { id: idA, titulo: `${item.titulo} [Hermana A]`, album: item.album, estado: 'ACTIVO', parent_id: item.id, rev: 1, flujo: 'A', paso_codigo: 'A3', version_codigo: 'V0.1-INIT', tesis: item.tesis, protegidos: item.protegidos, captura_a3: '', suno_prompt: '', versiones: ['V0.1-INIT'], ultimo_evt: 'BIF' }
+                ensureExpFields(Object.assign({}, childBase, { id: idB, titulo: `${item.titulo} [Hermana B]` })),
+                ensureExpFields(Object.assign({}, childBase, { id: idA, titulo: `${item.titulo} [Hermana A]` }))
               );
               addEvent({ expediente_id: item.id, flujo: 'A', paso_codigo: item.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Bifurcación hacia ${idA} y ${idB}. Padre marcado BIFURCADO.` });
               saveState();
@@ -2467,6 +2904,8 @@
         const hdr = document.getElementById('appHeader');
         const nav = document.getElementById('appBottomNav');
         const isFocus = focusMode && state.activeTab === 'hoy';
+        document.body.classList.toggle('pb-20', !isFocus);
+        document.body.classList.toggle('overflow-hidden', isFocus);
         if (hdr) hdr.classList.toggle('hidden', isFocus);
         if (nav) nav.classList.toggle('hidden', isFocus);
         const main = document.getElementById('appMain');
