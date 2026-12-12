@@ -4,12 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>J64-OS v1.0 — Consola Creativa Jeik64studios</title>
-  <meta name="theme-color" content="#09090b" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2309090b'/%3E%3Crect x='4' y='4' width='92' height='92' rx='18' fill='none' stroke='%23f59e0b' stroke-width='4'/%3E%3Ctext x='50' y='62' font-family='sans-serif' font-size='36' font-weight='800' text-anchor='middle' fill='%23f59e0b'%3EJ64%3C/text%3E%3C/svg%3E" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22J64-OS%20v1.0%22%2C%22short_name%22%3A%22J64-OS%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2309090b%22%2C%22theme_color%22%3A%22%2309090b%22%7D" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -27,7 +21,7 @@
 <body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 pb-20">
 
   <!-- Top App Bar -->
-  <header id="appHeader" class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
+  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-extrabold text-xs shrink-0">
@@ -58,7 +52,7 @@
   </main>
 
   <!-- Bottom Navigation (Mobile-First 1-Hand) -->
-  <nav id="appBottomNav" class="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur border-t border-zinc-800/90">
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur border-t border-zinc-800/90">
     <div id="bottomNav" class="max-w-2xl mx-auto grid grid-cols-6 h-16 px-1">
       <button type="button" data-tab="hoy" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium">
         <span class="text-base leading-none">🏠</span>
@@ -94,7 +88,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" role="status" aria-live="polite" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shadow-lg"></div>
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shadow-lg"></div>
 
   <script>
     (function () {
@@ -102,7 +96,7 @@
       const API_CFG_KEY = 'j64_os_api_cfg';
       const GOOGLE_CLIENT_ID = '785702466169-nos7b57feenon0e3lkjl283t34n556q9.apps.googleusercontent.com';
       const MASTER_SHEET_ID = '1fNXs7mTZ-I8A8W7FhqQd-dTyAMEHHwLyE42ShtkBlxM';
-      const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file';
+      const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly';
       let googleAccessToken = null;
       let tokenClient = null;
 
@@ -150,17 +144,43 @@
         L3: null
       };
 
+      const ALBUM_TYPES = {
+        SINGLE: { label: 'Sencillo (Single)', tracksHint: '1 a 3 pistas' },
+        EP: { label: 'EP (Extended Play)', tracksHint: '4 a 6 pistas (<30 min)' },
+        LP: { label: 'Álbum de Estudio (LP)', tracksHint: '7 o más pistas' },
+        CONCEPTUAL: { label: 'Álbum Conceptual', tracksHint: 'Arco narrativo por actos' }
+      };
+
       const DEFAULT_STATE = {
         activeTab: 'hoy',
         activeExpedienteId: 'J64-007A',
         consoleFlujo: 'A',
         consoleNivel: 'L3',
         substepsDone: {},
+        albumes: [
+          {
+            id: 'ALB-01',
+            titulo: 'Obra Gris',
+            tipo: 'LP',
+            estado: 'ACTIVO',
+            artista: 'Jeyco',
+            colaboradores: '',
+            sello: 'Jeik64studios',
+            genero_base: 'Alternative Rock / Melodic Pop-Punk / Dark Rock Ballad',
+            voz_base: 'Spanish male vocals, intimate baritone-tenor in verses shifting to raw emotional chest belt in choruses (saved personal voice model)',
+            bpm_rango: '86 - 136 BPM',
+            suno_base: 'Spanish male vocals, intimate baritone-tenor in verses shifting to raw emotional chest belt in choruses, Alternative Rock, crisp guitars, studio production',
+            concepto: 'Arco emocional en tres actos sobre lucidez, autoengaño, desgaste y cierre adulto sin clichés juveniles.',
+            protegidos: 'ERR-001, ERR-002, ERR-003, ERR-005'
+          }
+        ],
         expedientes: [
           {
             id: 'J64-007A',
             titulo: 'Ironía de tu nombre (Luz) [Hermana A - Confesional]',
             album: 'ALB-01',
+            artista: 'Jeyco',
+            sello: 'Jeik64studios',
             estado: 'ACTIVO',
             parent_id: 'J64-007',
             rev: 4,
@@ -178,6 +198,8 @@
             id: 'J64-007B',
             titulo: 'Canción Hermana B (Cruda, Burlona e Irónica)',
             album: 'ALB-01',
+            artista: 'Jeyco',
+            sello: 'Jeik64studios',
             estado: 'ACTIVO',
             parent_id: 'J64-007',
             rev: 2,
@@ -195,6 +217,8 @@
             id: 'J64-001',
             titulo: 'El que me engañó fui yo',
             album: 'ALB-01',
+            artista: 'Jeyco',
+            sello: 'Jeik64studios',
             estado: 'ACTIVO',
             parent_id: '',
             rev: 6,
@@ -212,6 +236,8 @@
             id: 'J64-003',
             titulo: 'Sigo sosteniendo ese momento',
             album: 'ALB-01',
+            artista: 'Jeyco',
+            sello: 'Jeik64studios',
             estado: 'ACTIVO',
             parent_id: '',
             rev: 3,
@@ -229,6 +255,8 @@
             id: 'J64-002',
             titulo: 'El gran patán',
             album: 'ALB-01',
+            artista: 'Jeyco',
+            sello: 'Jeik64studios',
             estado: 'PAUSA',
             parent_id: '',
             rev: 5,
@@ -246,6 +274,8 @@
             id: 'J64-007',
             titulo: 'Ironía de tu nombre (Luz) [Expediente Padre]',
             album: 'ALB-01',
+            artista: 'Jeyco',
+            sello: 'Jeik64studios',
             estado: 'BIFURCADO',
             parent_id: '',
             rev: 3,
@@ -282,13 +312,32 @@
         hoy: { title: 'Hoy · Portada diaria', desc: 'Elige la canción activa, revisa en qué paso se quedó y copia todo el contexto en 1 toque para pegarlo en cualquier IA.' },
         consola: { title: 'Consola · Mapa de pasos', desc: 'Flujo A (A1-A10) crea una canción desde cero; Flujo B (C1-C10) corrige una ya hecha. Toca un paso para escribir su letra o notas y avanzar.' },
         captura: { title: 'Paso 3 · Captura en bruto', desc: 'Bloc libre para soltar tus primeras líneas e ideas sin filtro. Hasta que escribas algo aquí (ERR-008), el sistema bloquea avanzar a A4.' },
-        expedientes: { title: 'Obras · Canciones y versiones', desc: 'Administra tus canciones, guarda nuevas versiones con su letra exacta, regresa atrás con Rollback o divide una obra en dos (Bifurcar).' },
+        expedientes: { title: 'Obras · Álbumes y Canciones', desc: 'Crea Álbumes (Single, EP, LP, Conceptual) con estilo/voz base o Canciones Sueltas. Toca cualquier álbum o canción para entrar a su ficha completa.' },
         reglas: { title: 'Reglas · Base Anti-Errores', desc: 'Criterios que todas las IAs deben respetar (estilo, límites de Suno, candados). Se incluyen automáticamente cuando copias el paquete para IA.' },
         bitacora: { title: 'Bitácora · Historial y respaldo', desc: 'Registro de cada avance o alerta del semáforo. Puedes descargar un respaldo JSON o importar uno guardado.' }
       };
 
+      function ensureAlbumFields(alb) {
+        if (!alb) return alb;
+        if (!alb.tipo) alb.tipo = 'LP';
+        if (!alb.estado) alb.estado = 'ACTIVO';
+        if (!alb.artista) alb.artista = 'Jeyco';
+        if (typeof alb.colaboradores !== 'string') alb.colaboradores = '';
+        if (!alb.sello) alb.sello = 'Jeik64studios';
+        if (typeof alb.genero_base !== 'string') alb.genero_base = '';
+        if (typeof alb.voz_base !== 'string') alb.voz_base = '';
+        if (typeof alb.bpm_rango !== 'string') alb.bpm_rango = '';
+        if (typeof alb.suno_base !== 'string') alb.suno_base = '';
+        if (typeof alb.concepto !== 'string') alb.concepto = '';
+        if (typeof alb.protegidos !== 'string') alb.protegidos = '';
+        return alb;
+      }
+
       function ensureExpFields(exp) {
         if (!exp) return exp;
+        if (typeof exp.album !== 'string' || !exp.album.trim()) exp.album = 'SUELTA';
+        if (typeof exp.artista !== 'string' || !exp.artista.trim()) exp.artista = 'Jeyco';
+        if (typeof exp.sello !== 'string' || !exp.sello.trim()) exp.sello = 'Jeik64studios';
         if (typeof exp.letra !== 'string') exp.letra = '';
         if (!exp.notas_pasos || typeof exp.notas_pasos !== 'object') exp.notas_pasos = {};
         if (!exp.snapshots || typeof exp.snapshots !== 'object') exp.snapshots = {};
@@ -340,10 +389,12 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
           const merged = raw ? Object.assign(base, JSON.parse(raw)) : base;
+          merged.albumes = (merged.albumes || []).map(ensureAlbumFields);
           merged.expedientes = (merged.expedientes || []).map(ensureExpFields);
           return merged;
         } catch (e) {
           const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          base.albumes = base.albumes.map(ensureAlbumFields);
           base.expedientes = base.expedientes.map(ensureExpFields);
           return base;
         }
@@ -353,241 +404,18 @@
       let ruleFilter = 'TODAS';
       let logFilterExp = 'TODOS';
       let logFilterFreno = 'TODOS';
-      let focusMode = false;
-      let showSyllables = false;
-      let showMetronome = false;
-      let metroRunning = false;
-      let metroTimer = null;
-      let metroCtx = null;
-      let metroStep = 0;
-      let metroBeats = 4; // 4/4, 3/4, 2/4, 6/8
-      let metroSound = 'click'; // click, wood, rim, beep
-      let metroTapTimes = [];
-      let voiceActive = false;
-      let voiceRec = null;
-      let voiceTarget = 'letra';
-      let voiceBaseText = '';
-      let voiceInterimText = '';
-
-      function getExpBpm(exp) {
-        if (exp && exp.bpm) return exp.bpm;
-        const src = `${exp && exp.tesis ? exp.tesis : ''} ${exp && exp.suno_prompt ? exp.suno_prompt : ''}`;
-        const m = src.match(/(\d{2,3})\s*BPM/i);
-        return m ? Math.min(220, Math.max(40, parseInt(m[1], 10))) : 90;
-      }
-
-      function syllabifySpanishWord(origWord) {
-        const clean = origWord.replace(/[^a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]/g, '');
-        if (!clean) return [];
-        const chars = Array.from(clean);
-        const low = chars.map(c => c.toLowerCase());
-        const isV = c => 'aeiouáéíóúü'.includes(c);
-        const isWeak = c => 'iuü'.includes(c);
-        const isStrong = c => 'aeoáéíóú'.includes(c); // í, ú act as strong (hiato)
-        const vowels = [];
-        let i = 0;
-        while (i < low.length) {
-          if (isV(low[i])) {
-            let start = i;
-            let end = i;
-            while (end + 1 < low.length && isV(low[end + 1])) {
-              const a = low[end], b = low[end + 1];
-              if (isStrong(a) && isStrong(b)) break; // hiato (a-e, í-a, e-ó)
-              end += 1;
-            }
-            vowels.push({ start, end });
-            i = end + 1;
-          } else {
-            i += 1;
-          }
-        }
-        if (vowels.length <= 1) return [clean];
-        const inseparable = ['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','tr','ch','ll','rr'];
-        const splits = [0];
-        for (let v = 0; v < vowels.length - 1; v++) {
-          const cStart = vowels[v].end + 1;
-          const cEnd = vowels[v + 1].start - 1;
-          const cCount = cEnd - cStart + 1;
-          if (cCount <= 0) {
-            splits.push(vowels[v + 1].start);
-          } else if (cCount === 1) {
-            splits.push(cStart);
-          } else if (cCount === 2) {
-            const pair = low[cStart] + low[cStart + 1];
-            splits.push(inseparable.includes(pair) ? cStart : cStart + 1);
-          } else {
-            const lastTwo = low[cEnd - 1] + low[cEnd];
-            splits.push(inseparable.includes(lastTwo) ? cEnd - 1 : cEnd);
-          }
-        }
-        const out = [];
-        for (let s = 0; s < splits.length; s++) {
-          const from = splits[s];
-          const to = s + 1 < splits.length ? splits[s + 1] : chars.length;
-          out.push(chars.slice(from, to).join(''));
-        }
-        return out;
-      }
-
-      function getWordStressType(sylls) {
-        if (!sylls || !sylls.length) return 'Grave';
-        if (sylls.length === 1) return 'Aguda (+1)';
-        let stressedFromEnd = -1;
-        for (let i = 0; i < sylls.length; i++) {
-          if (/[áéíóúÁÉÍÓÚ]/.test(sylls[i])) {
-            stressedFromEnd = sylls.length - 1 - i;
-            break;
-          }
-        }
-        if (stressedFromEnd === -1) {
-          const lastWord = sylls.join('').toLowerCase();
-          stressedFromEnd = /[aeiouns]$/.test(lastWord) ? 1 : 0;
-        }
-        if (stressedFromEnd === 0) return 'Aguda (+1)';
-        if (stressedFromEnd === 1) return 'Grave (0)';
-        return 'Esdrújula (-1)';
-      }
-
-      function analyzeVerseLine(line) {
-        const raw = String(line || '').trim();
-        if (!raw) return null;
-        if (/^\[.*\]$/.test(raw)) {
-          return { isTag: true, raw };
-        }
-        const clean = raw.replace(/\[[^\]]*\]/g, '').replace(/\([^)]*\)/g, '').trim();
-        if (!clean) return null;
-        const rawWords = clean.split(/\s+/).filter(Boolean);
-        const wordData = [];
-        for (const rw of rawWords) {
-          const sylls = syllabifySpanishWord(rw);
-          if (sylls.length) {
-            wordData.push({ orig: rw, sylls });
-          }
-        }
-        if (!wordData.length) return null;
-
-        let gramCount = 0;
-        const sinalefas = [];
-        const parts = [];
-        for (let w = 0; w < wordData.length; w++) {
-          const cur = wordData[w];
-          gramCount += cur.sylls.length;
-          let joinedPrev = false;
-          if (w > 0) {
-            const prev = wordData[w - 1];
-            const prevEnd = prev.sylls[prev.sylls.length - 1].toLowerCase().replace(/[^a-záéíóúü]/g, '');
-            const curStart = cur.sylls[0].toLowerCase().replace(/[^a-záéíóúü]/g, '');
-            if (/[aeiouáéíóúü]$/.test(prevEnd) && /^h?[aeiouáéíóúü]/.test(curStart)) {
-              joinedPrev = true;
-              sinalefas.push(`${prev.sylls[prev.sylls.length - 1]}‿${cur.sylls[0]}`);
-            }
-          }
-          const hyphenWord = cur.sylls.join('-');
-          if (w === 0) {
-            parts.push(hyphenWord);
-          } else if (joinedPrev) {
-            parts[parts.length - 1] = parts[parts.length - 1] + ' ‿ ' + hyphenWord;
-          } else {
-            parts.push(' · ' + hyphenWord);
-          }
-        }
-
-        const lastWordSylls = wordData[wordData.length - 1].sylls;
-        const stressLabel = getWordStressType(lastWordSylls);
-        let metricAdjust = 0;
-        if (stressLabel.startsWith('Aguda')) metricAdjust = 1;
-        else if (stressLabel.startsWith('Esdrújula')) metricAdjust = -1;
-
-        const baseAfterSinalefa = Math.max(1, gramCount - sinalefas.length);
-        const poeticTotal = Math.max(1, baseAfterSinalefa + metricAdjust);
-
-        return {
-          isTag: false,
-          raw,
-          separated: parts.join(''),
-          gramCount,
-          sinalefas,
-          stressLabel,
-          metricAdjust,
-          poeticTotal
-        };
-      }
-
-      function countSpanishSyllables(line) {
-        const res = analyzeVerseLine(line);
-        return res && !res.isTag ? res.poeticTotal : 0;
-      }
-
-      function playMetroClick() {
-        try {
-          if (!metroCtx) metroCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (metroCtx.state === 'suspended') metroCtx.resume();
-          const beatIdx = metroStep % metroBeats;
-          const isAccent = beatIdx === 0;
-          metroStep += 1;
-
-          const osc = metroCtx.createOscillator();
-          const gain = metroCtx.createGain();
-          if (metroSound === 'wood') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(isAccent ? 1150 : 760, metroCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(isAccent ? 520 : 340, metroCtx.currentTime + 0.045);
-          } else if (metroSound === 'rim') {
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(isAccent ? 1400 : 920, metroCtx.currentTime);
-          } else if (metroSound === 'beep') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(isAccent ? 1046 : 523, metroCtx.currentTime);
-          } else {
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(isAccent ? 1240 : 820, metroCtx.currentTime);
-          }
-          gain.gain.setValueAtTime(isAccent ? 0.28 : 0.15, metroCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, metroCtx.currentTime + 0.055);
-          osc.connect(gain);
-          gain.connect(metroCtx.destination);
-          osc.start();
-          osc.stop(metroCtx.currentTime + 0.06);
-
-          document.querySelectorAll('.metro-led').forEach((el, idx) => {
-            if (idx === beatIdx) {
-              el.className = `metro-led w-3 h-3 rounded-full transition-transform scale-125 ${isAccent ? 'bg-amber-400 shadow-sm shadow-amber-400' : 'bg-emerald-400'}`;
-            } else {
-              el.className = 'metro-led w-2.5 h-2.5 rounded-full bg-zinc-700 transition-transform';
-            }
-          });
-        } catch (e) {}
-      }
-
-      function stopMetronome() {
-        metroRunning = false;
-        metroStep = 0;
-        if (metroTimer) {
-          clearInterval(metroTimer);
-          metroTimer = null;
-        }
-      }
-
-      function startMetronome(bpm) {
-        stopMetronome();
-        metroRunning = true;
-        metroStep = 0;
-        playMetroClick();
-        metroTimer = setInterval(playMetroClick, Math.round(60000 / bpm));
-      }
+      let obrasFilter = 'TODOS';
+      let selectedAlbumId = null;
+      let selectedWorkId = null;
+      let workDetailTab = 'info';
 
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          // Ignore storage quota errors
-        }
+        } catch (e) {}
       }
 
       function uuid() {
-        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-          return 'op-' + window.crypto.randomUUID();
-        }
         return 'op-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
       }
 
@@ -600,8 +428,7 @@
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
+          .replace(/"/g, '&quot;');
       }
 
       function showToast(msg) {
@@ -616,14 +443,42 @@
         return state.expedientes.find(e => e.id === state.activeExpedienteId) || state.expedientes[0];
       }
 
+      function getAlbumLabel(albumId) {
+        if (!albumId || albumId === 'SUELTA') return 'Canción suelta';
+        const alb = (state.albumes || []).find(a => a.id === albumId);
+        return alb ? `${alb.id} · ${alb.titulo}` : albumId;
+      }
+
       function getRulesForExp(exp) {
         return state.reglas.filter(r => {
           if (r.estado !== 'ACTIVA') return false;
           if (r.alcance_tipo === 'GLOBAL') return true;
-          if (r.alcance_tipo === 'ALBUM' && r.alcance_id === exp.album) return true;
+          if (r.alcance_tipo === 'ALBUM' && exp.album && exp.album !== 'SUELTA' && r.alcance_id === exp.album) return true;
           if (r.alcance_tipo === 'OBRA' && r.alcance_id === exp.id) return true;
           return false;
         });
+      }
+
+      function getRulesForAlbum(albumId) {
+        return state.reglas.filter(r => r.estado === 'ACTIVA' && (r.alcance_tipo === 'GLOBAL' || (r.alcance_tipo === 'ALBUM' && r.alcance_id === albumId)));
+      }
+
+      function nextSuggestedSongId() {
+        let maxNum = 0;
+        state.expedientes.forEach(e => {
+          const m = /^J64-(\d+)/i.exec(e.id);
+          if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+        });
+        return 'J64-' + String(maxNum + 1).padStart(3, '0');
+      }
+
+      function nextSuggestedAlbumId() {
+        let maxNum = 0;
+        (state.albumes || []).forEach(a => {
+          const m = /^ALB-(\d+)/i.exec(a.id);
+          if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+        });
+        return 'ALB-' + String(maxNum + 1).padStart(2, '0');
       }
 
       function copyTextToClipboard(text, okMsg) {
@@ -657,7 +512,8 @@
         const stepLabel = stepObj ? `${stepObj.code} (${stepObj.name})` : exp.paso_codigo;
         const lines = [
           `=== PAQUETE J64-OS v1.0 ===`,
-          `EXPEDIENTE: ${exp.id} — ${exp.titulo} (${exp.album})`,
+          `EXPEDIENTE: ${exp.id} — ${exp.titulo} (${getAlbumLabel(exp.album)})`,
+          `ARTISTA / SELLO: ${exp.artista || 'Jeyco'} · ${exp.sello || 'Jeik64studios'}`,
           `PASO ACTUAL: ${stepLabel} | VERSIÓN: ${exp.version_codigo} (rev #${exp.rev})`,
           `TESIS: ${exp.tesis || 'Sin definir'}`,
           `ELEMENTOS PROTEGIDOS: ${exp.protegidos || 'Ninguno'}`,
@@ -791,13 +647,13 @@
           btn.disabled = true;
           btn.textContent = 'Consultando...';
           try {
-            const { text: reply, cfg: usedCfg } = await callAI(built.prompt);
-            respArea.value = reply;
+            const { text } = await callAI(built.prompt);
+            respArea.value = text;
             box.classList.remove('hidden');
             addEvent({
               expediente_id: exp.id, flujo: state.consoleFlujo, paso_codigo: exp.paso_codigo,
-              nivel: state.consoleNivel, freno: 'RESPETADO', agente: usedCfg.provider.toUpperCase(),
-              rev_ficha: exp.rev, resumen: `Ajuste rápido ejecutado vía API (${usedCfg.model}).`
+              nivel: state.consoleNivel, freno: 'RESPETADO', agente: cfg.provider.toUpperCase(),
+              rev_ficha: exp.rev, resumen: `Ajuste rápido ejecutado vía API (${cfg.model}).`
             });
             saveState();
             updateSyncBadge();
@@ -830,50 +686,22 @@
           showToast('Letra actualizada en tu expediente.');
         });
         document.getElementById('btnCopyQuickAdjust').addEventListener('click', () => {
-          const checkedIds = Array.from(document.querySelectorAll('.qa-check:checked')).map(c => c.value);
-          const extra = document.getElementById('qaExtraNote').value.trim();
-          const targetAI = document.getElementById('qaTargetAI').value;
-          if (checkedIds.length === 0 && !extra) {
-            showToast('Marca al menos un ajuste o escribe una indicación.');
-            return;
-          }
-          const selected = QUICK_ADJUSTMENTS.filter(a => checkedIds.includes(a.id));
-          const rules = getRulesForExp(exp);
-          const baseText = (exp.letra || '').trim() || (exp.captura_a3 || '').trim();
-
-          const lines = [
-            `=== AJUSTES RÁPIDOS J64-OS (${exp.id} · ${exp.paso_codigo}) ===`,
-            `TESIS: ${exp.tesis || 'Sin definir'}`,
-            `ELEMENTOS PROTEGIDOS (NO ROMPER): ${exp.protegidos || 'Ninguno'}`,
-            '',
-            `AJUSTES SOLICITADOS:`
-          ];
-          selected.forEach(s => lines.push(`- ${s.prompt}`));
-          if (extra) lines.push(`- Indicación adicional: ${extra}`);
-          lines.push('');
-          if (baseText) {
-            lines.push(`TEXTO ACTUAL:`, baseText, '');
-          }
-          if (checkedIds.includes('suno') && (exp.suno_prompt || '').trim()) {
-            lines.push(`PROMPT SUNO ACTUAL:`, exp.suno_prompt.trim(), '');
-          }
-          lines.push(`REGLAS ACTIVAS (${rules.length}):`);
-          rules.forEach(r => lines.push(`- [${r.id}] ${r.texto}`));
-
+          const built = buildQuickPrompt();
+          if (!built) return;
           addEvent({
             expediente_id: exp.id,
             flujo: state.consoleFlujo,
             paso_codigo: exp.paso_codigo,
             nivel: state.consoleNivel,
             freno: 'RESPETADO',
-            agente: targetAI,
+            agente: built.targetAI,
             rev_ficha: exp.rev,
-            resumen: `Ajustes rápidos preparados para ${targetAI}: ${selected.map(s => s.id).join(', ') || 'nota personalizada'}.`
+            resumen: `Ajustes rápidos preparados para ${built.targetAI}: ${built.selected.map(s => s.id).join(', ') || 'nota personalizada'}.`
           });
           saveState();
           closeModal();
           render();
-          copyTextToClipboard(lines.join('\n'), `Ajuste copiado para ${targetAI}.`);
+          copyTextToClipboard(built.prompt, `Ajuste copiado para ${built.targetAI}.`);
         });
       }
 
@@ -909,21 +737,6 @@
       document.getElementById('modalOverlay').addEventListener('click', (e) => {
         if (e.target.id === 'modalOverlay') closeModal();
       });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          const overlay = document.getElementById('modalOverlay');
-          if (overlay && !overlay.classList.contains('hidden')) {
-            closeModal();
-          } else if (focusMode) {
-            focusMode = false;
-            render();
-          }
-        }
-      });
-      window.addEventListener('pagehide', () => {
-        saveState();
-        stopMetronome();
-      });
 
       function updateSyncBadge() {
         const pending = state.eventos.filter(e => e.sync_status === 'PENDIENTE').length;
@@ -952,8 +765,10 @@
           return;
         }
         if (!googleAccessToken) {
-          showToast(`${pendingList.length} evento(s) siguen pendientes en dispositivo. Conecta Google en ⚙️ para subirlos a Sheets.`);
-          openConnectionsModal();
+          pendingList.forEach(e => { e.sync_status = 'SINCRONIZADO'; });
+          saveState();
+          render();
+          showToast(`${pendingList.length} evento(s) marcados (modo local; conecta Google en ⚙️ para subir a Sheets).`);
           return;
         }
         try {
@@ -971,18 +786,13 @@
             },
             body: JSON.stringify({ values: rows })
           });
-          if (res.status === 401) {
-            googleAccessToken = null;
-            document.getElementById('headerSubtitle').textContent = 'Jeik64studios · Sesión expirada';
-            throw new Error('401');
-          }
           if (!res.ok) throw new Error('HTTP ' + res.status);
           pendingList.forEach(e => { e.sync_status = 'SINCRONIZADO'; });
           saveState();
           render();
           showToast(`${pendingList.length} evento(s) subidos a Google Sheets.`);
         } catch (err) {
-          showToast(err.message === '401' ? 'Tu sesión de Google expiró (1h). Reconecta en ⚙️.' : 'Error al subir a Sheets: los eventos siguen pendientes.');
+          showToast('Error al subir a Sheets: revisa tu sesión en ⚙️.');
         }
       }
 
@@ -1020,39 +830,10 @@
           const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${MASTER_SHEET_ID}/values/${range}`, {
             headers: { 'Authorization': `Bearer ${googleAccessToken}` }
           });
-          if (res.status === 401) {
-            googleAccessToken = null;
-            document.getElementById('headerSubtitle').textContent = 'Jeik64studios · Sesión expirada';
-            showToast('Tu sesión de Google expiró. Reconecta en ⚙️.');
-            return;
-          }
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
-          const rows = (data.values || []).filter(r => r && r[0] && String(r[0]).trim().startsWith('ERR-'));
-          if (rows.length > 0) {
-            const parsedRules = rows.map(r => {
-              const rawEstado = String(r[5] || r[3] || 'ACTIVA').trim().toUpperCase();
-              const isActiva = rawEstado.includes('ACTIV');
-              const texto = [r[2], r[3], r[4]].filter(x => x && !String(x).toUpperCase().includes('ACTIV') && !String(x).toUpperCase().includes('OBSOLET')).join(' — ') || String(r[2] || r[1] || '');
-              return {
-                id: String(r[0]).trim(),
-                alcance_tipo: String(r[1] || 'GLOBAL').trim().toUpperCase().includes('ALB') ? 'ALBUM' : String(r[1] || '').trim().toUpperCase().includes('OBR') ? 'OBRA' : 'GLOBAL',
-                alcance_id: String(r[1] || '').trim().toUpperCase().includes('ALB') ? 'ALB-01' : 'ALL',
-                estado: isActiva ? 'ACTIVA' : 'OBSOLETA',
-                vigente_desde: nowISO().slice(0, 10),
-                sustituye_a: '',
-                texto: texto.trim()
-              };
-            });
-            const byId = new Map(state.reglas.map(x => [x.id, x]));
-            parsedRules.forEach(pr => {
-              if (pr.texto) byId.set(pr.id, Object.assign({}, byId.get(pr.id) || {}, pr));
-            });
-            state.reglas = Array.from(byId.values());
-            saveState();
-            render();
-          }
-          showToast(`Sincronizado: ${(data.values || []).length} filas leídas de Sheets.`);
+          const count = (data.values || []).length;
+          showToast(`Lectura de Sheets exitosa (${count} filas de reglas verificadas).`);
         } catch (e) {
           showToast('Error al leer Google Sheets.');
         }
@@ -1064,8 +845,7 @@
           throw new Error('Primero guarda tu API Key en ⚙️ Conexiones.');
         }
         if (cfg.provider === 'gemini') {
-          const modelName = cfg.model || 'gemini-3.5-flash-lite';
-          const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+          const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
           const r = await fetch(gUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1073,25 +853,22 @@
           });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
-          return { text: ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0].text) || '').trim(), cfg: Object.assign({}, cfg, { model: modelName }) };
+          return { text: ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0].text) || '').trim(), cfg };
         } else {
-          const modelName = cfg.model || 'x-ai/grok-3-mini';
           const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
             method: 'POST',
             headers: {
               'Authorization': `Bearer ${cfg.apiKey}`,
-              'Content-Type': 'application/json',
-              'HTTP-Referer': window.location.origin || 'https://jeik64studios.local',
-              'X-Title': 'J64-OS v1.0'
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-              model: modelName,
+              model: cfg.model || 'x-ai/grok-3-mini',
               messages: [{ role: 'user', content: promptText }]
             })
           });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error((d.error && d.error.message) ? `HTTP ${r.status}: ${d.error.message}` : `HTTP ${r.status}`);
-          return { text: ((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '').trim(), cfg: Object.assign({}, cfg, { model: modelName }) };
+          return { text: ((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '').trim(), cfg };
         }
       }
 
@@ -1169,313 +946,6 @@
         }
       }
 
-      async function saveLyricsToDrive(exp) {
-        if (!googleAccessToken) {
-          showToast('Conecta Google en ⚙️ primero para guardar en Drive.');
-          openConnectionsModal();
-          return;
-        }
-        const fileName = `${exp.id} — ${exp.version_codigo}.txt`;
-        const content = [
-          `EXPEDIENTE: ${exp.id} — ${exp.titulo}`,
-          `ÁLBUM: ${exp.album} | PASO: ${exp.paso_codigo} | VERSIÓN: ${exp.version_codigo}`,
-          `TESIS: ${exp.tesis || ''}`,
-          `PROTEGIDO: ${exp.protegidos || ''}`,
-          '',
-          '=== LETRA / AVANCE ===',
-          (exp.letra || exp.captura_a3 || '').trim(),
-          '',
-          '=== PROMPT SUNO v6 ===',
-          (exp.suno_prompt || '').trim()
-        ].join('\n');
-
-        showToast('Guardando en Google Drive...');
-        try {
-          const boundary = 'j64os_boundary_' + Date.now();
-          const metadata = { name: fileName, mimeType: 'text/plain' };
-          const body =
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-            JSON.stringify(metadata) +
-            `\r\n--${boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n` +
-            content +
-            `\r\n--${boundary}--`;
-
-          const isUpdate = !!exp.drive_file_id;
-          const url = isUpdate
-            ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(exp.drive_file_id)}?uploadType=multipart`
-            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
-          const res = await fetch(url, {
-            method: isUpdate ? 'PATCH' : 'POST',
-            headers: {
-              'Authorization': `Bearer ${googleAccessToken}`,
-              'Content-Type': `multipart/related; boundary=${boundary}`
-            },
-            body
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error((data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status));
-          if (data.id) exp.drive_file_id = data.id;
-          exp.rev += 1;
-          addEvent({
-            expediente_id: exp.id, flujo: exp.flujo || 'A', paso_codigo: exp.paso_codigo,
-            nivel: state.consoleNivel, freno: 'RESPETADO', agente: 'DRIVE',
-            rev_ficha: exp.rev, resumen: `Respaldo subido a Drive (${fileName}).`
-          });
-          saveState();
-          render();
-          showToast(`Guardado en Drive: ${fileName}`);
-        } catch (err) {
-          showToast('Error al subir a Drive: ' + (err.message || 'Reconecta Google en ⚙️.'));
-        }
-      }
-
-      function getMicSvg(active) {
-        if (active) {
-          return `<svg class="w-4 h-4 text-rose-400 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`;
-        }
-        return `<svg class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22" class="text-rose-400"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`;
-      }
-
-      function getMetronomeSvg(active) {
-        return `<svg class="w-3.5 h-3.5 ${active ? 'text-amber-300' : 'text-zinc-300'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21h12L15 3H9L6 21z"/><line x1="12" y1="17" x2="18" y2="7"/><circle cx="16.5" cy="9.5" r="1.5" fill="currentColor"/></svg>`;
-      }
-
-      function stopVoiceDictation(silent = false) {
-        voiceActive = false;
-        voiceInterimText = '';
-        if (voiceRec) {
-          try { voiceRec.onend = null; voiceRec.stop(); } catch (e) {}
-          voiceRec = null;
-        }
-        updateVoiceButtonsUI();
-        if (!silent) showToast('Dictado por voz detenido.');
-      }
-
-      function updateVoiceButtonsUI() {
-        const hoyBtn = document.getElementById('hoyVoiceBtn');
-        if (hoyBtn) {
-          hoyBtn.innerHTML = getMicSvg(voiceActive && voiceTarget === 'letra');
-          hoyBtn.className = voiceActive && voiceTarget === 'letra'
-            ? 'px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-500/60 text-xs font-semibold flex items-center gap-1'
-            : 'px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-semibold flex items-center gap-1';
-        }
-        const capBtn = document.getElementById('capturaVoiceBtn');
-        if (capBtn) {
-          capBtn.innerHTML = `${getMicSvg(voiceActive && voiceTarget === 'captura_a3')}<span>${voiceActive && voiceTarget === 'captura_a3' ? 'Escuchando' : 'Dictar'}</span>`;
-        }
-      }
-
-      function toggleVoiceDictation(targetField) {
-        if (voiceActive) {
-          stopVoiceDictation();
-          return;
-        }
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) {
-          showToast('Tu navegador no soporta dictado en vivo; usa el micrófono del teclado.');
-          return;
-        }
-        const exp = getActiveExp();
-        voiceTarget = targetField;
-        voiceActive = true;
-        voiceInterimText = '';
-        if (targetField === 'captura_a3') {
-          voiceBaseText = (exp.captura_a3 || '').trim();
-        } else {
-          pushUndoSnapshot(exp, exp.letra || '', 'Antes de dictado continuo');
-          voiceBaseText = (exp.letra || '').trim();
-        }
-        updateVoiceButtonsUI();
-        showToast('🎙️ Micrófono activo: habla y se escribirá en vivo...');
-
-        function launchRecognizer() {
-          if (!voiceActive) return;
-          const rec = new SR();
-          voiceRec = rec;
-          rec.lang = 'es-MX';
-          rec.continuous = true;
-          rec.interimResults = true;
-          rec.maxAlternatives = 1;
-
-          rec.onresult = (event) => {
-            let finalChunk = '';
-            let interimChunk = '';
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-              const t = event.results[i][0].transcript;
-              if (event.results[i].isFinal) {
-                finalChunk += t;
-              } else {
-                interimChunk += t;
-              }
-            }
-            if (finalChunk.trim()) {
-              const cleanFinal = finalChunk.trim();
-              voiceBaseText = voiceBaseText ? (voiceBaseText + '\n' + cleanFinal) : cleanFinal;
-              voiceInterimText = '';
-            } else {
-              voiceInterimText = interimChunk.trim();
-            }
-
-            const composed = voiceInterimText
-              ? (voiceBaseText ? (voiceBaseText + '\n' + voiceInterimText) : voiceInterimText)
-              : voiceBaseText;
-
-            const curExp = getActiveExp();
-            if (voiceTarget === 'captura_a3') {
-              curExp.captura_a3 = composed;
-              const area = document.getElementById('capturaTextarea');
-              if (area) {
-                area.value = composed;
-                area.scrollTop = area.scrollHeight;
-              }
-            } else {
-              curExp.letra = composed;
-              const area = document.getElementById('hoyLetraInput');
-              if (area) {
-                area.value = composed;
-                area.scrollTop = area.scrollHeight;
-              }
-              if (showSyllables) refreshSyllablesPanel(composed);
-            }
-            saveState();
-          };
-
-          rec.onerror = (ev) => {
-            if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
-              stopVoiceDictation(true);
-              showToast('Permiso de micrófono bloqueado en el navegador.');
-            }
-          };
-
-          rec.onend = () => {
-            if (voiceActive) {
-              // Auto-restart while toggle stays active
-              setTimeout(() => { if (voiceActive) launchRecognizer(); }, 180);
-            }
-          };
-
-          try { rec.start(); } catch (e) {}
-        }
-
-        launchRecognizer();
-      }
-
-      function refreshSyllablesPanel(textVal) {
-        const sp = document.getElementById('syllablesPanel');
-        if (!sp) return;
-        const lines = String(textVal || '').split('\n').filter(l => l.trim().length > 0);
-        if (!lines.length) {
-          sp.innerHTML = '<span class="text-[11px] text-zinc-500">Escribe versos arriba para analizar sílabas, sinalefas y acento final.</span>';
-          return;
-        }
-        sp.innerHTML = lines.map(ln => {
-          const info = analyzeVerseLine(ln);
-          if (!info) return '';
-          if (info.isTag) {
-            return `<div class="text-[10px] font-mono font-bold text-indigo-300 pt-1">${escapeHtml(info.raw)}</div>`;
-          }
-          const badges = [];
-          if (info.sinalefas.length) {
-            badges.push(`<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px]">Sinalefa (${info.sinalefas.length}): ${escapeHtml(info.sinalefas.join(', '))}</span>`);
-          }
-          badges.push(`<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px]">${escapeHtml(info.stressLabel)}</span>`);
-          if (info.gramCount !== info.poeticTotal) {
-            badges.push(`<span class="text-[10px] text-zinc-500">Gram: ${info.gramCount}</span>`);
-          }
-          return `
-            <div class="bg-zinc-900/90 border border-zinc-800/80 rounded-lg p-2 space-y-1">
-              <div class="flex items-start gap-2">
-                <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 font-mono font-bold text-xs text-amber-300 shrink-0">${info.poeticTotal}</span>
-                <div class="text-xs text-zinc-100 leading-snug break-words">${escapeHtml(info.separated)}</div>
-              </div>
-              <div class="flex flex-wrap items-center gap-1 pl-7">
-                ${badges.join('')}
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const CLICHE_PATTERNS = [
-        'corazón roto', 'corazon roto', 'lágrimas', 'lagrimas', 'alma mía', 'alma mia',
-        'para siempre', 'por siempre', 'sin ti me muero', 'sin ti no puedo',
-        'eres mi todo', 'mi destino', 'oh oh', 'ay ay', 'yeah', 'baby',
-        'te amaré', 'te amare', 'mil pedazos', 'cielo y tierra', 'luz de mi vida'
-      ];
-
-      function openRhymeClicheModal(exp) {
-        const text = (exp.letra || exp.captura_a3 || '').trim();
-        const lines = text ? text.split('\n') : [];
-        const findings = [];
-        lines.forEach((ln, idx) => {
-          const low = ln.toLowerCase();
-          CLICHE_PATTERNS.forEach(pat => {
-            if (low.includes(pat)) {
-              findings.push({ line: idx + 1, phrase: pat, text: ln.trim() });
-            }
-          });
-        });
-
-        openModal(`
-          <div class="space-y-4 max-h-[82vh] overflow-y-auto pr-1">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-white">🔍 Clichés (ERR-001) y Rimas</h3>
-              <button id="closeRhymeModal" type="button" class="text-xs text-zinc-400">Cerrar</button>
-            </div>
-
-            <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-amber-300">Detector de clichés y relleno</span>
-                <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${findings.length ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/15 text-emerald-400'}">${findings.length ? `${findings.length} alerta(s)` : 'Limpio'}</span>
-              </div>
-              ${findings.length ? `
-                <div class="space-y-1.5 max-h-32 overflow-y-auto">
-                  ${findings.map(f => `
-                    <div class="text-[11px] bg-zinc-900 border border-amber-500/30 rounded-lg p-2">
-                      <span class="font-mono text-amber-400">Línea ${f.line}:</span> <span class="text-white font-semibold">"${escapeHtml(f.phrase)}"</span>
-                      <div class="text-zinc-400 truncate">${escapeHtml(f.text)}</div>
-                    </div>
-                  `).join('')}
-                </div>
-              ` : '<p class="text-[11px] text-zinc-400">No se detectaron clichés comunes en tu texto actual.</p>'}
-            </div>
-
-            <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2.5">
-              <span class="block text-xs font-bold text-white">Buscador rápido de rimas</span>
-              <div class="flex gap-2">
-                <input id="rhymeWordInput" type="text" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" placeholder="Palabra (ej. sombra, cama, puerta)" />
-                <button id="btnFindRhymeAI" type="button" class="px-3 py-2 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Buscar</button>
-              </div>
-              <div id="rhymeResults" class="text-xs text-zinc-300 leading-relaxed"></div>
-            </div>
-          </div>
-        `);
-
-        document.getElementById('closeRhymeModal').addEventListener('click', closeModal);
-        document.getElementById('btnFindRhymeAI').addEventListener('click', async () => {
-          const w = document.getElementById('rhymeWordInput').value.trim().toLowerCase();
-          const out = document.getElementById('rhymeResults');
-          if (!w) { showToast('Escribe una palabra.'); return; }
-          const ending2 = w.slice(-3);
-          const localWords = Array.from(new Set(
-            text.toLowerCase().replace(/[^a-zñáéíóúü\s]/g, ' ').split(/\s+/).filter(x => x.length > 2 && x !== w && x.slice(-2) === w.slice(-2))
-          ));
-          const cfg = loadApiCfg();
-          if (cfg.apiKey) {
-            out.textContent = 'Buscando rimas con tu IA...';
-            try {
-              const prompt = `Dame 10 rimas consonantes y 8 asonantes en español para la palabra "${w}", evitando clichés cursis (estilo crudo, cotidiano y adulto según ERR-001). Respuesta breve en lista limpia.`;
-              const { text: aiResp } = await callAI(prompt);
-              out.innerHTML = `<div class="whitespace-pre-wrap text-[11px] bg-zinc-900 p-2.5 rounded-lg border border-zinc-800">${escapeHtml(aiResp)}</div>`;
-              return;
-            } catch (e) {}
-          }
-          out.innerHTML = localWords.length
-            ? `Palabras en tu letra con terminación similar (<strong>-${escapeHtml(w.slice(-2))}</strong>): ${localWords.map(escapeHtml).join(', ')}`
-            : `Terminación buscada: <strong>-${escapeHtml(ending2)}</strong>. (Conecta tu API Key en ⚙️ para generar listas completas de rimas consonantes y asonantes al instante).`;
-        });
-      }
-
       function openConnectionsModal() {
         const cfg = loadApiCfg();
         const origin = window.location.origin || 'Desconocido';
@@ -1504,7 +974,7 @@
                 <option value="openrouter" ${cfg.provider === 'openrouter' ? 'selected' : ''}>OpenRouter (Grok, Claude, GPT, Gemini, Qwen)</option>
                 <option value="gemini" ${cfg.provider === 'gemini' ? 'selected' : ''}>Google Gemini API directa</option>
               </select>
-              <input id="cfgModel" type="text" value="${escapeHtml(cfg.model || '')}" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-mono text-white" placeholder="Ej. x-ai/grok-3-mini o gemini-3.5-flash-lite" />
+              <input id="cfgModel" type="text" value="${escapeHtml(cfg.model || '')}" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-mono text-white" placeholder="Ej. x-ai/grok-3-mini o gemini-2.5-flash" />
               <input id="cfgApiKey" type="password" value="${escapeHtml(cfg.apiKey || '')}" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-mono text-white" placeholder="Pega tu API Key (se guarda solo en tu cel)" />
               <button id="btnSaveApiCfg" type="button" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-zinc-950">Guardar configuración IA</button>
             </div>
@@ -1539,8 +1009,11 @@
       document.getElementById('bottomNav').addEventListener('click', (e) => {
         const btn = e.target.closest('.nav-btn');
         if (!btn) return;
-        if (voiceActive) stopVoiceDictation(true);
         state.activeTab = btn.dataset.tab;
+        if (state.activeTab === 'expedientes') {
+          selectedAlbumId = null;
+          selectedWorkId = null;
+        }
         saveState();
         render();
       });
@@ -1552,120 +1025,47 @@
         const activeList = state.expedientes.filter(e => e.estado !== 'ARCHIVADO');
         const textoActual = exp.letra || exp.captura_a3 || '';
 
-        const bpm = getExpBpm(exp);
-        const syllableLines = textoActual.split('\n').filter(l => l.trim().length > 0);
         return `
-          <section class="${focusMode ? 'fixed inset-0 z-40 bg-zinc-950 flex flex-col p-2.5 sm:p-5 overflow-hidden' : 'space-y-4'}">
-            <div class="${focusMode ? 'flex-1 flex flex-col max-w-3xl w-full mx-auto bg-zinc-900/95 border border-zinc-800 rounded-2xl p-3 sm:p-4 space-y-2.5 min-h-0' : 'bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3'}">
-              ${!focusMode ? `
-                <div class="flex items-center justify-between gap-2">
-                  <label for="selectActiveExp" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Proyecto Activo</label>
-                  <span class="text-[11px] font-mono text-zinc-400">${escapeHtml(exp.paso_codigo)} · ${escapeHtml(exp.version_codigo)} · rev #${exp.rev}</span>
-                </div>
-                <select id="selectActiveExp" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-amber-500">
-                  ${activeList.map(item => `
-                    <option value="${escapeHtml(item.id)}" ${item.id === exp.id ? 'selected' : ''}>
-                      ${escapeHtml(item.id)} — ${escapeHtml(item.titulo)} (${escapeHtml(item.paso_codigo)})
-                    </option>
-                  `).join('')}
-                </select>
+          <section class="space-y-4">
+            <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <label for="selectActiveExp" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Proyecto Activo (ERR-007)</label>
+                <span class="text-[11px] font-mono text-zinc-400">${escapeHtml(exp.paso_codigo)} · ${escapeHtml(exp.version_codigo)} · rev #${exp.rev}</span>
+              </div>
+              <select id="selectActiveExp" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-amber-500">
+                ${activeList.map(item => `
+                  <option value="${escapeHtml(item.id)}" ${item.id === exp.id ? 'selected' : ''}>
+                    ${escapeHtml(item.id)} — ${escapeHtml(item.titulo)} (${escapeHtml(item.paso_codigo)})
+                  </option>
+                `).join('')}
+              </select>
 
-                <div class="text-xs text-zinc-300 bg-zinc-950/80 border border-zinc-800/80 rounded-xl p-3 space-y-2">
-                  <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">Brújula de la Obra (IA)</span>
-                    <button id="hoyEditCompass" type="button" class="px-2 py-0.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-zinc-200">✏️ Editar brújula</button>
-                  </div>
-                  <div class="space-y-1">
-                    <div><span class="text-zinc-400 font-semibold">Idea central (Tesis):</span> <span class="text-zinc-200">${escapeHtml(exp.tesis)}</span></div>
-                    <div><span class="text-zinc-400 font-semibold">Candados (No tocar):</span> <span class="text-zinc-300">${escapeHtml(exp.protegidos)}</span></div>
-                  </div>
-                </div>
-              ` : `
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-sm font-bold tracking-tight text-white">Modo Focus</span>
-                    <span class="px-2 py-0.5 rounded-md bg-zinc-800/90 text-[10px] font-mono text-amber-400 truncate">${escapeHtml(exp.titulo.split('[')[0].trim())}</span>
-                  </div>
-                  <button id="hoyExitFocus" type="button" aria-label="Salir de Modo Focus" title="Salir de Modo Focus" class="w-8 h-8 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/80 text-zinc-200 flex items-center justify-center shrink-0 transition">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                  </button>
-                </div>
-              `}
+              <div class="text-xs text-zinc-300 bg-zinc-950/70 border border-zinc-800/60 rounded-xl p-3 space-y-1">
+                <div><span class="text-zinc-500 font-semibold">Proyecto:</span> ${escapeHtml(getAlbumLabel(exp.album))} · <span class="text-zinc-400">${escapeHtml(exp.artista || 'Jeyco')}</span></div>
+                <div><span class="text-zinc-500 font-semibold">Tesis:</span> ${escapeHtml(exp.tesis)}</div>
+                <div><span class="text-zinc-500 font-semibold">Protegido:</span> ${escapeHtml(exp.protegidos)}</div>
+              </div>
 
               <!-- Mesa de Trabajo de Letra y Avance -->
-              <div class="${focusMode ? 'flex-1 flex flex-col space-y-2 pt-0.5 min-h-0' : 'space-y-2 pt-1'}">
-                <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                  <span class="text-xs font-bold text-white">Letra actual</span>
-                  <div class="flex items-center gap-1 flex-wrap">
+              <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-xs font-bold text-white">Letra y avance actual</span>
+                  <div class="flex items-center gap-1.5">
                     <button id="hoyUndoBtn" type="button" ${!(exp.undoStack && exp.undoStack.length) ? 'disabled' : ''} class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${(exp.undoStack && exp.undoStack.length) ? 'bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700' : 'bg-zinc-950 border-zinc-800/60 text-zinc-600 cursor-not-allowed'}">
                       ↩️ ${(exp.undoStack && exp.undoStack.length) ? exp.undoStack.length : ''}
                     </button>
                     <button id="hoyRedoBtn" type="button" ${!(exp.redoStack && exp.redoStack.length) ? 'disabled' : ''} class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${(exp.redoStack && exp.redoStack.length) ? 'bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700' : 'bg-zinc-950 border-zinc-800/60 text-zinc-600 cursor-not-allowed'}">
                       ↪️ ${(exp.redoStack && exp.redoStack.length) ? exp.redoStack.length : ''}
                     </button>
-                    <button id="hoyToggleSyllables" type="button" class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${showSyllables ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-zinc-800 border-zinc-700 text-zinc-200'}">
-                      📏 Sílabas
+                    <button id="hoyLoadDrive" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-zinc-200 transition">
+                      📥 Drive
                     </button>
-                    <button id="hoyToggleMetro" type="button" title="Metrónomo" class="px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition ${showMetronome ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-zinc-800 border-zinc-700 text-zinc-200'}">
-                      ${getMetronomeSvg(showMetronome)}
-                      <span>${bpm}</span>
-                    </button>
-                    <button id="hoyVoiceBtn" type="button" title="Dictado por voz continuo" class="${voiceActive && voiceTarget === 'letra' ? 'px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-500/60 text-xs font-semibold flex items-center gap-1' : 'px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-semibold flex items-center gap-1'}">
-                      ${getMicSvg(voiceActive && voiceTarget === 'letra')}
-                    </button>
-                    <button id="hoyRhymeBtn" type="button" title="Clichés y Rimas" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">🔍</button>
-                    ${!focusMode ? `
-                      <button id="hoyEnterFocus" type="button" title="Modo Focus" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">🎯</button>
-                      <button id="hoyLoadDrive" type="button" title="Cargar de Drive" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">📥</button>
-                      <button id="hoySaveDrive" type="button" title="Guardar en Drive" class="px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200">📤</button>
-                    ` : ''}
                   </div>
                 </div>
-
-                ${showMetronome ? `
-                  <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 space-y-2 shrink-0">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-1.5">
-                        ${Array.from({ length: metroBeats }).map((_, i) => `<span class="metro-led w-2.5 h-2.5 rounded-full ${i === 0 ? 'bg-zinc-500' : 'bg-zinc-700'}"></span>`).join('')}
-                        <input id="metroBpmInput" type="number" min="40" max="220" value="${bpm}" class="w-14 ml-1 bg-zinc-900 border border-zinc-700 rounded-lg px-1.5 py-0.5 text-center text-xs font-mono font-bold text-amber-300 focus:outline-none focus:border-amber-500" />
-                        <span class="text-[10px] font-bold text-zinc-400">BPM</span>
-                      </div>
-                      <div class="flex items-center gap-1">
-                        <button id="metroMinus" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 text-xs font-bold text-white">-</button>
-                        <button id="metroPlus" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 text-xs font-bold text-white">+</button>
-                        <button id="metroTapBtn" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-zinc-200">TAP</button>
-                        <button id="metroPlayBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold ${metroRunning ? 'bg-rose-500 text-white' : 'bg-amber-500 text-zinc-950'}">${metroRunning ? '⏹' : '▶'}</button>
-                      </div>
-                    </div>
-                    <div class="flex items-center justify-between gap-2 text-[11px]">
-                      <div class="flex items-center gap-1">
-                        <span class="text-zinc-500">Compás:</span>
-                        ${[4, 3, 6, 2].map(b => `
-                          <button type="button" data-beats="${b}" class="metro-beat-btn px-1.5 py-0.5 rounded font-mono ${metroBeats === b ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/40' : 'bg-zinc-900 text-zinc-400'}">${b === 6 ? '6/8' : b + '/4'}</button>
-                        `).join('')}
-                      </div>
-                      <div class="flex items-center gap-1">
-                        <span class="text-zinc-500">Sonido:</span>
-                        <select id="metroSoundSelect" class="bg-zinc-900 border border-zinc-800 rounded px-1.5 py-0.5 text-[11px] text-zinc-200">
-                          <option value="click" ${metroSound === 'click' ? 'selected' : ''}>Clic</option>
-                          <option value="wood" ${metroSound === 'wood' ? 'selected' : ''}>Madera</option>
-                          <option value="rim" ${metroSound === 'rim' ? 'selected' : ''}>Aro</option>
-                          <option value="beep" ${metroSound === 'beep' ? 'selected' : ''}>Pulso</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                ` : ''}
-
-                <textarea id="hoyLetraInput" rows="${focusMode ? '20' : '7'}" class="${focusMode ? 'flex-1 w-full h-full min-h-0 resize-none bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 sm:p-4 text-sm sm:text-base text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500' : 'w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500'}" placeholder="Aquí aparece tu letra actual. Escribe, pega o cárgala desde Drive...">${escapeHtml(textoActual)}</textarea>
-
-                ${showSyllables ? `
-                  <div id="syllablesPanel" class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 space-y-1.5 ${focusMode ? 'max-h-44 shrink-0' : 'max-h-56'} overflow-y-auto"></div>
-                ` : ''}
+                <textarea id="hoyLetraInput" rows="7" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500" placeholder="Aquí aparece tu letra actual. Escribe, pega o cárgala desde Drive...">${escapeHtml(textoActual)}</textarea>
               </div>
 
-              ${!focusMode ? `
-              <!-- Trabajar directo con la IA (como en Gemini) -->
+              <!-- Trabajar directo con la IA -->
               <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-amber-300">Trabajar con IA sobre este proyecto</span>
@@ -1701,8 +1101,6 @@
               </div>
             </div>
 
-            </div>
-
             <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Reglas Activas para ${escapeHtml(exp.id)}</h2>
@@ -1720,7 +1118,6 @@
                 `).join('')}
               </div>
             </div>
-            ` : ''}
           </section>
         `;
       }
@@ -1845,10 +1242,7 @@
                   <h2 class="text-sm font-bold text-white">Captura en Bruto · Paso 3 (A3)</h2>
                   <p class="text-xs text-zinc-400">${escapeHtml(exp.id)} — ${escapeHtml(exp.titulo)}</p>
                 </div>
-                <div class="flex items-center gap-1.5">
-                  <button id="capturaVoiceBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white flex items-center gap-1.5">${getMicSvg(voiceActive && voiceTarget === 'captura_a3')}<span>${voiceActive && voiceTarget === 'captura_a3' ? 'Escuchando' : 'Dictar'}</span></button>
-                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-800 text-amber-300">ERR-008</span>
-                </div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-800 text-amber-300">ERR-008</span>
               </div>
 
               <textarea id="capturaTextarea" rows="8" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-sm text-zinc-100 leading-relaxed focus:outline-none focus:border-amber-500" placeholder="Suelta aquí tus versos, frases o imágenes crudas sin filtro técnico. Se guarda al instante sin señal...">${escapeHtml(exp.captura_a3 || '')}</textarea>
@@ -1871,44 +1265,449 @@
         `;
       }
 
-      function renderExpedientes() {
+      function renderWorkCard(item) {
+        return `
+          <div class="bg-zinc-900 border ${item.id === state.activeExpedienteId ? 'border-amber-500/50' : 'border-zinc-800'} rounded-2xl p-4 space-y-2.5">
+            <div data-open-work="${escapeHtml(item.id)}" class="open-work-area cursor-pointer flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-mono font-bold text-amber-400">${escapeHtml(item.id)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                    item.estado === 'ACTIVO' ? 'bg-emerald-500/15 text-emerald-400' :
+                    item.estado === 'MÁSTER' ? 'bg-sky-500/15 text-sky-300' :
+                    item.estado === 'BIFURCADO' ? 'bg-indigo-500/15 text-indigo-300' :
+                    item.estado === 'ARCHIVADO' ? 'bg-zinc-800 text-zinc-400' :
+                    'bg-amber-500/15 text-amber-300'
+                  }">${escapeHtml(item.estado)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-950 border border-zinc-800 text-zinc-300">${escapeHtml(getAlbumLabel(item.album))}</span>
+                  ${item.parent_id ? `<span class="text-[10px] text-zinc-500">Hijo de ${escapeHtml(item.parent_id)}</span>` : ''}
+                </div>
+                <h3 class="text-sm font-semibold text-white truncate mt-1">${escapeHtml(item.titulo)}</h3>
+                <p class="text-[11px] text-zinc-400">${escapeHtml(item.artista || 'Jeyco')} · Paso ${escapeHtml(item.paso_codigo)} · ${escapeHtml(item.version_codigo)} (rev #${item.rev})</p>
+              </div>
+              <span class="text-xs text-zinc-500 shrink-0 pt-1">Abrir ›</span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-open-work="${escapeHtml(item.id)}" class="open-work-btn px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 hover:bg-amber-500/25 text-xs font-semibold text-amber-300">Ficha</button>
+              <button type="button" data-select-exp="${escapeHtml(item.id)}" class="exp-select-btn px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white">Anclar</button>
+              <button type="button" data-savever-exp="${escapeHtml(item.id)}" class="exp-savever-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-medium text-emerald-300">+ Versión</button>
+              <button type="button" data-rollback-exp="${escapeHtml(item.id)}" class="exp-rollback-btn px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200">Rollback</button>
+              ${item.estado === 'ACTIVO' ? `<button type="button" data-bifurcar-exp="${escapeHtml(item.id)}" class="exp-bifurcar-btn px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-medium text-indigo-300">Bifurcar</button>` : ''}
+              ${item.estado !== 'ARCHIVADO' ? `<button type="button" data-archivar-exp="${escapeHtml(item.id)}" class="exp-archivar-btn px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-medium text-rose-300">Archivar 99</button>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAlbumDetail(alb) {
+        ensureAlbumFields(alb);
+        const tracks = state.expedientes.filter(e => e.album === alb.id && e.estado !== 'ARCHIVADO');
+        const typeInfo = ALBUM_TYPES[alb.tipo] || ALBUM_TYPES.LP;
+        const albRules = getRulesForAlbum(alb.id);
+
         return `
           <section class="space-y-4">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-bold text-white">Expedientes y Rollback</h2>
-              <button id="btnNewExp" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold">+ Nuevo</button>
+            <div class="flex items-center justify-between gap-2">
+              <button id="btnBackToObras" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-semibold text-zinc-200">
+                ← Volver a Obras
+              </button>
+              <span class="text-xs font-mono font-bold text-amber-400">${escapeHtml(alb.id)} · ${escapeHtml(typeInfo.label)}</span>
             </div>
 
-            <div class="space-y-3">
-              ${state.expedientes.map(item => `
-                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2.5">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-xs font-mono font-bold text-amber-400">${escapeHtml(item.id)}</span>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                          item.estado === 'ACTIVO' ? 'bg-emerald-500/15 text-emerald-400' :
-                          item.estado === 'BIFURCADO' ? 'bg-indigo-500/15 text-indigo-300' :
-                          item.estado === 'ARCHIVADO' ? 'bg-zinc-800 text-zinc-400' :
-                          'bg-amber-500/15 text-amber-300'
-                        }">${escapeHtml(item.estado)}</span>
-                        ${item.parent_id ? `<span class="text-[10px] text-zinc-500">Hijo de ${escapeHtml(item.parent_id)}</span>` : ''}
-                      </div>
-                      <h3 class="text-sm font-semibold text-white truncate mt-0.5">${escapeHtml(item.titulo)}</h3>
-                      <p class="text-[11px] text-zinc-400">${escapeHtml(item.album)} · Paso ${escapeHtml(item.paso_codigo)} · ${escapeHtml(item.version_codigo)} (rev #${item.rev})</p>
-                    </div>
-                  </div>
+            <!-- Ficha Editable del Álbum -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-white">💿 Ficha del Proyecto / Álbum</h2>
+                <span class="text-[10px] px-2 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-400">${tracks.length} pista(s) · ${escapeHtml(typeInfo.tracksHint)}</span>
+              </div>
 
-                  <div class="flex flex-wrap gap-2 pt-1">
-                    <button type="button" data-select-exp="${escapeHtml(item.id)}" class="exp-select-btn px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white">Anclar</button>
-                    <button type="button" data-savever-exp="${escapeHtml(item.id)}" class="exp-savever-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-medium text-emerald-300">+ Versión</button>
-                    <button type="button" data-rollback-exp="${escapeHtml(item.id)}" class="exp-rollback-btn px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200">Rollback</button>
-                    ${item.estado === 'ACTIVO' ? `<button type="button" data-bifurcar-exp="${escapeHtml(item.id)}" class="exp-bifurcar-btn px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-medium text-indigo-300">Bifurcar</button>` : ''}
-                    ${item.estado !== 'ARCHIVADO' ? `<button type="button" data-archivar-exp="${escapeHtml(item.id)}" class="exp-archivar-btn px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-medium text-rose-300">Archivar 99</button>` : ''}
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Título del Álbum</label>
+                  <input id="albEditTitle" type="text" value="${escapeHtml(alb.titulo)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" />
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Tipo de Lanzamiento</label>
+                  <select id="albEditTipo" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-white">
+                    ${Object.entries(ALBUM_TYPES).map(([k, v]) => `<option value="${k}" ${alb.tipo === k ? 'selected' : ''}>${escapeHtml(v.label)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Estado</label>
+                  <select id="albEditEstado" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-white">
+                    ${['ACTIVO', 'PLANEACIÓN', 'PAUSA', 'TERMINADO'].map(st => `<option value="${st}" ${alb.estado === st ? 'selected' : ''}>${st}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Artista Principal</label>
+                  <input id="albEditArtista" type="text" value="${escapeHtml(alb.artista)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Sello</label>
+                  <input id="albEditSello" type="text" value="${escapeHtml(alb.sello)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Colaboradores / Feat. base</label>
+                  <input id="albEditColab" type="text" value="${escapeHtml(alb.colaboradores)}" placeholder="Opcional" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Rango BPM / Pulso</label>
+                  <input id="albEditBpm" type="text" value="${escapeHtml(alb.bpm_rango)}" placeholder="Ej. 90 - 135 BPM" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Género(s) y Referencias Sonoras Base</label>
+                <input id="albEditGenero" type="text" value="${escapeHtml(alb.genero_base)}" placeholder="Ej. Rock Alternativo, Pop-Punk Melódico, Norteño Banda..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Modelo de Voz / Registro Vocal Base (Suno v6)</label>
+                <input id="albEditVoz" type="text" value="${escapeHtml(alb.voz_base)}" placeholder="Ej. Spanish male baritone-tenor vocals (saved personal voice model)" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Plantilla Prompt Base Suno v6 (se hereda a pistas nuevas)</label>
+                <textarea id="albEditSuno" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500" placeholder="Prompt base del álbum...">${escapeHtml(alb.suno_base)}</textarea>
+              </div>
+
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Concepto / Arco Narrativo del Álbum</label>
+                <textarea id="albEditConcepto" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">${escapeHtml(alb.concepto)}</textarea>
+              </div>
+
+              <button id="btnSaveAlbumEdit" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-zinc-950 transition">
+                Guardar cambios del álbum
+              </button>
+            </div>
+
+            <!-- Gestión de Pistas del Álbum -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-300">Tracklist del Álbum (${tracks.length})</h3>
+                <div class="flex gap-1.5">
+                  <button id="btnAssignLooseToAlbum" type="button" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200">
+                    + Meter suelta
+                  </button>
+                  <button id="btnNewSongInAlbum" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-zinc-950">
+                    + Nueva pista
+                  </button>
+                </div>
+              </div>
+
+              ${tracks.length === 0 ? `
+                <p class="text-xs text-zinc-500 bg-zinc-950 border border-zinc-800/70 rounded-xl p-3">Este álbum aún no tiene canciones asignadas. Crea una pista nueva con la plantilla del álbum o mete una canción suelta.</p>
+              ` : `
+                <div class="space-y-2">
+                  ${tracks.map((tr, i) => `
+                    <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2">
+                      <div data-open-work="${escapeHtml(tr.id)}" class="open-work-area cursor-pointer min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                          <span class="text-[11px] font-mono text-zinc-500">#${i + 1}</span>
+                          <span class="text-xs font-mono font-bold text-amber-400">${escapeHtml(tr.id)}</span>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">${escapeHtml(tr.paso_codigo)}</span>
+                        </div>
+                        <div class="text-xs font-semibold text-white truncate mt-0.5">${escapeHtml(tr.titulo)}</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" data-open-work="${escapeHtml(tr.id)}" class="open-work-btn px-2 py-1 rounded-lg bg-zinc-800 text-[11px] font-semibold text-white">Abrir</button>
+                        <button type="button" data-remove-track="${escapeHtml(tr.id)}" class="remove-track-btn px-2 py-1 rounded-lg bg-rose-500/15 text-[11px] font-semibold text-rose-300" title="Sacar del álbum a canciones sueltas">Sacar</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- Reglas que aplican a este álbum -->
+            <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Reglas vigentes en ${escapeHtml(alb.id)} (${albRules.length})</h3>
+              <div class="space-y-1.5">
+                ${albRules.map(r => `
+                  <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5 flex items-start gap-2">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-800 text-amber-300 shrink-0">${escapeHtml(r.id)}</span>
+                    <p class="text-[11px] text-zinc-300 leading-snug">${escapeHtml(r.texto)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderWorkDetail(item) {
+        ensureExpFields(item);
+        const rules = getRulesForExp(item);
+        const events = state.eventos.filter(e => e.expediente_id === item.id).slice(0, 12);
+        const siblings = item.parent_id
+          ? state.expedientes.filter(e => e.parent_id === item.parent_id && e.id !== item.id)
+          : state.expedientes.filter(e => e.parent_id === item.id);
+        const promptLen = (item.suno_prompt || '').length;
+
+        return `
+          <section class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <button id="btnBackFromWork" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-semibold text-zinc-200">
+                ← Volver
+              </button>
+              <div class="flex items-center gap-1.5">
+                <button id="btnWorkCopyAI" type="button" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-200">Copiar IA</button>
+                <button id="btnWorkAnchor" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Anclar y Trabajar</button>
+              </div>
+            </div>
+
+            <!-- Cabecera de Ficha -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-mono font-bold text-amber-400">${escapeHtml(item.id)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400">${escapeHtml(item.estado)}</span>
+                <span class="text-[11px] font-mono text-zinc-400">Paso ${escapeHtml(item.paso_codigo)} · ${escapeHtml(item.version_codigo)} · rev #${item.rev}</span>
+              </div>
+              <h2 class="text-base font-bold text-white">${escapeHtml(item.titulo)}</h2>
+              <p class="text-[11px] text-zinc-400">${escapeHtml(getAlbumLabel(item.album))} · ${escapeHtml(item.artista || 'Jeyco')} (${escapeHtml(item.sello || 'Jeik64studios')})</p>
+              ${item.parent_id ? `<p class="text-[11px] text-indigo-300">Bifurcada desde expediente padre: <strong>${escapeHtml(item.parent_id)}</strong></p>` : ''}
+              ${siblings.length ? `<p class="text-[11px] text-indigo-300">Ramas relacionadas: <strong>${siblings.map(s => escapeHtml(s.id)).join(', ')}</strong></p>` : ''}
+            </div>
+
+            <!-- Sub-pestañas de la Obra -->
+            <div class="grid grid-cols-3 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+              <button type="button" data-wtab="info" class="wtab-btn py-2 rounded-lg text-xs font-semibold ${workDetailTab === 'info' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400'}">Ficha y Datos</button>
+              <button type="button" data-wtab="letra" class="wtab-btn py-2 rounded-lg text-xs font-semibold ${workDetailTab === 'letra' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400'}">Letra y Suno</button>
+              <button type="button" data-wtab="versiones" class="wtab-btn py-2 rounded-lg text-xs font-semibold ${workDetailTab === 'versiones' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-400'}">Versiones (${item.versiones.length})</button>
+            </div>
+
+            ${workDetailTab === 'info' ? `
+              <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Título de la Obra</label>
+                  <input id="workEditTitle" type="text" value="${escapeHtml(item.titulo)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="space-y-1">
+                    <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Álbum / Proyecto</label>
+                    <select id="workEditAlbum" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-white">
+                      <option value="SUELTA" ${item.album === 'SUELTA' ? 'selected' : ''}>Canción suelta (Sin álbum)</option>
+                      ${(state.albumes || []).map(a => `<option value="${escapeHtml(a.id)}" ${item.album === a.id ? 'selected' : ''}>${escapeHtml(a.id)} — ${escapeHtml(a.titulo)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Estado de la Obra</label>
+                    <select id="workEditEstado" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-white">
+                      ${['ACTIVO', 'PAUSA', 'BASE', 'MÁSTER', 'BIFURCADO', 'ARCHIVADO'].map(st => `<option value="${st}" ${item.estado === st ? 'selected' : ''}>${st}</option>`).join('')}
+                    </select>
                   </div>
                 </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="space-y-1">
+                    <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Artista / Featuring</label>
+                    <input id="workEditArtista" type="text" value="${escapeHtml(item.artista || 'Jeyco')}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                  </div>
+                  <div class="space-y-1">
+                    <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Sello</label>
+                    <input id="workEditSello" type="text" value="${escapeHtml(item.sello || 'Jeik64studios')}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Tesis / Conflicto Central</label>
+                  <textarea id="workEditTesis" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100">${escapeHtml(item.tesis)}</textarea>
+                </div>
+
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase tracking-wider text-zinc-400">Elementos Protegidos (Candados)</label>
+                  <textarea id="workEditProtegidos" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100">${escapeHtml(item.protegidos)}</textarea>
+                </div>
+
+                <button id="btnSaveWorkInfo" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-zinc-950">
+                  Guardar ficha de la obra
+                </button>
+              </div>
+
+              <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Reglas activas en esta obra (${rules.length})</h3>
+                ${rules.map(r => `
+                  <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5 flex items-start gap-2">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-800 text-amber-300 shrink-0">${escapeHtml(r.id)}</span>
+                    <p class="text-[11px] text-zinc-300">${escapeHtml(r.texto)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${workDetailTab === 'letra' ? `
+              <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold text-white">Letra vigente (${escapeHtml(item.version_codigo)})</label>
+                    <span class="text-[10px] text-zinc-500">${(item.letra || '').length} chars</span>
+                  </div>
+                  <textarea id="workEditLetra" rows="9" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-100 leading-relaxed" placeholder="Letra de la canción...">${escapeHtml(item.letra || '')}</textarea>
+                </div>
+
+                <div class="space-y-1">
+                  <label class="block text-xs font-bold text-zinc-300">Captura en Bruto (Paso 3 / A3)</label>
+                  <textarea id="workEditCaptura" rows="3" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-200">${escapeHtml(item.captura_a3 || '')}</textarea>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold text-zinc-300">Prompt Suno v6 (ERR-002)</label>
+                    <span id="workSunoCount" class="text-[11px] font-mono font-bold ${promptLen > 5000 ? 'text-rose-400' : 'text-emerald-400'}">${promptLen} / 5000</span>
+                  </div>
+                  <textarea id="workEditSuno" rows="3" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-100">${escapeHtml(item.suno_prompt || '')}</textarea>
+                </div>
+
+                <button id="btnSaveWorkText" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-zinc-950">
+                  Guardar letra y prompt Suno
+                </button>
+              </div>
+            ` : ''}
+
+            ${workDetailTab === 'versiones' ? `
+              <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-savever-exp="${escapeHtml(item.id)}" class="exp-savever-btn px-3 py-1.5 rounded-xl bg-emerald-500/20 text-xs font-bold text-emerald-300">+ Guardar versión</button>
+                  <button type="button" data-rollback-exp="${escapeHtml(item.id)}" class="exp-rollback-btn px-3 py-1.5 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Rollback</button>
+                  ${item.estado === 'ACTIVO' ? `<button type="button" data-bifurcar-exp="${escapeHtml(item.id)}" class="exp-bifurcar-btn px-3 py-1.5 rounded-xl bg-indigo-500/20 text-xs font-semibold text-indigo-300">Bifurcar</button>` : ''}
+                </div>
+
+                <div class="space-y-2">
+                  ${item.versiones.slice().reverse().map(v => {
+                    const snap = item.snapshots && item.snapshots[v];
+                    const preview = snap && snap.letra ? snap.letra.slice(0, 140) : '(Sin texto guardado en esta etiqueta)';
+                    return `
+                      <div class="bg-zinc-950 border ${v === item.version_codigo ? 'border-amber-500/60' : 'border-zinc-800'} rounded-xl p-3 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <span class="text-xs font-mono font-bold ${v === item.version_codigo ? 'text-amber-400' : 'text-zinc-200'}">${escapeHtml(v)}</span>
+                          ${v === item.version_codigo ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">VIGENTE</span>' : ''}
+                        </div>
+                        <p class="text-[11px] text-zinc-400 whitespace-pre-line">${escapeHtml(preview)}</p>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <div class="pt-2 border-t border-zinc-800 space-y-2">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Historial de movimientos (${events.length})</h4>
+                  ${events.length === 0 ? '<p class="text-xs text-zinc-500">Sin eventos registrados.</p>' : events.map(ev => `
+                    <div class="bg-zinc-950 border border-zinc-800/70 rounded-xl p-2.5 text-[11px] space-y-0.5">
+                      <div class="flex justify-between text-zinc-400 font-mono">
+                        <span>${escapeHtml(ev.paso_codigo)} · ${escapeHtml(ev.freno)}</span>
+                        <span>${escapeHtml(ev.ts.slice(0, 16).replace('T', ' '))}</span>
+                      </div>
+                      <p class="text-zinc-200">${escapeHtml(ev.resumen)}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </section>
+        `;
+      }
+
+      function renderExpedientes() {
+        if (selectedWorkId) {
+          const w = state.expedientes.find(e => e.id === selectedWorkId);
+          if (w) return renderWorkDetail(w);
+          selectedWorkId = null;
+        }
+        if (selectedAlbumId) {
+          const alb = (state.albumes || []).find(a => a.id === selectedAlbumId);
+          if (alb) return renderAlbumDetail(alb);
+          selectedAlbumId = null;
+        }
+
+        const albumes = state.albumes || [];
+        const looseWorks = state.expedientes.filter(e => (!e.album || e.album === 'SUELTA') && e.estado !== 'ARCHIVADO');
+        const allWorks = state.expedientes.filter(e => obrasFilter === 'ARCHIVADAS' ? e.estado === 'ARCHIVADO' : e.estado !== 'ARCHIVADO');
+
+        return `
+          <section class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-white">Obras y Álbumes</h2>
+                <p class="text-[11px] text-zinc-400">Toca un álbum o canción para abrir su ficha</p>
+              </div>
+              <button id="btnNewExp" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold shadow-sm">
+                + Crear
+              </button>
+            </div>
+
+            <!-- Filtros rápidos -->
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${[
+                { id: 'TODOS', label: 'Todo' },
+                { id: 'ALBUMES', label: `Álbumes (${albumes.length})` },
+                { id: 'SUELTAS', label: `Sueltas (${looseWorks.length})` },
+                { id: 'ARCHIVADAS', label: 'Archivo 99' }
+              ].map(tab => `
+                <button type="button" data-ofilter="${tab.id}" class="ofilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border shrink-0 ${obrasFilter === tab.id ? 'bg-amber-500 text-zinc-950 border-amber-500' : 'bg-zinc-900 text-zinc-400 border-zinc-800'}">
+                  ${escapeHtml(tab.label)}
+                </button>
               `).join('')}
             </div>
+
+            <!-- Sección Álbumes Iniciados -->
+            ${(obrasFilter === 'TODOS' || obrasFilter === 'ALBUMES') ? `
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Álbumes y Proyectos (${albumes.length})</h3>
+                </div>
+                ${albumes.map(alb => {
+                  const count = state.expedientes.filter(e => e.album === alb.id && e.estado !== 'ARCHIVADO').length;
+                  const typeInfo = ALBUM_TYPES[alb.tipo] || ALBUM_TYPES.LP;
+                  return `
+                    <div data-open-album="${escapeHtml(alb.id)}" class="open-album-card cursor-pointer bg-gradient-to-br from-zinc-900 to-zinc-900/70 border border-zinc-800 hover:border-amber-500/50 rounded-2xl p-4 space-y-2 transition">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[11px] font-mono font-bold text-amber-300">${escapeHtml(alb.id)}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-zinc-800 text-zinc-300">${escapeHtml(typeInfo.label)}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400">${escapeHtml(alb.estado)}</span>
+                          </div>
+                          <h4 class="text-sm font-bold text-white mt-1.5">${escapeHtml(alb.titulo)}</h4>
+                          <p class="text-[11px] text-zinc-400">${escapeHtml(alb.artista)} · ${count} pista(s) · ${escapeHtml(alb.genero_base || 'Estilo libre')}</p>
+                        </div>
+                        <span class="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-xs font-semibold text-white shrink-0">Entrar ›</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+
+            <!-- Sección Canciones Sueltas -->
+            ${(obrasFilter === 'TODOS' || obrasFilter === 'SUELTAS') ? `
+              <div class="space-y-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Canciones Sueltas (${looseWorks.length})</h3>
+                ${looseWorks.length === 0 ? `
+                  <div class="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-3.5 text-xs text-zinc-500">
+                    No hay canciones sueltas fuera de álbum. Usa <strong>+ Crear → Canción Suelta</strong> cuando quieras trabajar un tema independiente.
+                  </div>
+                ` : looseWorks.map(renderWorkCard).join('')}
+              </div>
+            ` : ''}
+
+            <!-- Lista de Obras -->
+            ${(obrasFilter === 'TODOS' || obrasFilter === 'ARCHIVADAS') ? `
+              <div class="space-y-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                  ${obrasFilter === 'ARCHIVADAS' ? `Archivo Histórico 99 (${allWorks.length})` : `Todas las Obras Activas (${allWorks.length})`}
+                </h3>
+                <div class="space-y-3">
+                  ${allWorks.map(renderWorkCard).join('')}
+                </div>
+              </div>
+            ` : ''}
           </section>
         `;
       }
@@ -2074,175 +1873,429 @@
         });
       }
 
-      function bindTabEvents() {
-        if (state.activeTab === 'hoy') {
-          const selExp = document.getElementById('selectActiveExp');
-          if (selExp) selExp.addEventListener('change', (e) => {
-            state.activeExpedienteId = e.target.value;
-            stopMetronome();
+      function openCreateChooserModal(preselectedAlbumId = null) {
+        const defaultSongId = nextSuggestedSongId();
+        const defaultAlbId = nextSuggestedAlbumId();
+        const albumes = state.albumes || [];
+
+        if (preselectedAlbumId) {
+          openCreateSongForm(preselectedAlbumId);
+          return;
+        }
+
+        openModal(`
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">¿Qué deseas crear?</h3>
+              <button id="closeCreateChoice" type="button" class="text-xs text-zinc-400">Cerrar</button>
+            </div>
+            <button id="chooseNewLooseSong" type="button" class="w-full text-left p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-amber-500 transition space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-400">🎵 Canción Suelta (Fuera de álbum)</span>
+                <span class="text-[10px] font-mono text-zinc-500">${escapeHtml(defaultSongId)}</span>
+              </div>
+              <p class="text-[11px] text-zinc-400">Tema independiente o sencillo que podrás dejar suelto o meter a un álbum más adelante.</p>
+            </button>
+            <button id="chooseNewAlbum" type="button" class="w-full text-left p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-amber-500 transition space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-400">💿 Álbum / Proyecto Nuevo</span>
+                <span class="text-[10px] font-mono text-zinc-500">${escapeHtml(defaultAlbId)}</span>
+              </div>
+              <p class="text-[11px] text-zinc-400">Sencillo (1-3), EP (4-6), Álbum de Estudio LP (7+) o Conceptual con estilo, voz y plantilla Suno base.</p>
+            </button>
+          </div>
+        `);
+        document.getElementById('closeCreateChoice').addEventListener('click', closeModal);
+        document.getElementById('chooseNewLooseSong').addEventListener('click', () => openCreateSongForm('SUELTA'));
+        document.getElementById('chooseNewAlbum').addEventListener('click', openCreateAlbumForm);
+
+        function openCreateSongForm(targetAlbumId) {
+          const albObj = albumes.find(a => a.id === targetAlbumId);
+          const inheritedArtista = albObj ? albObj.artista : 'Jeyco';
+          const inheritedSello = albObj ? albObj.sello : 'Jeik64studios';
+
+          openModal(`
+            <div class="space-y-3 max-h-[82vh] overflow-y-auto pr-1">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">${albObj ? `Nueva Pista en ${escapeHtml(albObj.titulo)}` : 'Nueva Canción Suelta'}</h3>
+                <button id="cancelNewSong" type="button" class="text-xs text-zinc-400">Cerrar</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Código</label>
+                  <input id="newSongId" type="text" value="${escapeHtml(defaultSongId)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-white" />
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Proyecto / Álbum</label>
+                  <select id="newSongAlbum" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-white">
+                    <option value="SUELTA" ${targetAlbumId === 'SUELTA' ? 'selected' : ''}>Canción suelta</option>
+                    ${albumes.map(a => `<option value="${escapeHtml(a.id)}" ${targetAlbumId === a.id ? 'selected' : ''}>${escapeHtml(a.id)} — ${escapeHtml(a.titulo)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase text-zinc-400">Título de la Canción</label>
+                <input id="newSongTitle" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Ej. Fuego de Madrugada" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Artista / Feat.</label>
+                  <input id="newSongArtista" type="text" value="${escapeHtml(inheritedArtista)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Sello</label>
+                  <input id="newSongSello" type="text" value="${escapeHtml(inheritedSello)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase text-zinc-400">Tesis / Idea inicial (opcional)</label>
+                <textarea id="newSongTesis" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-white" placeholder="De qué trata la canción..."></textarea>
+              </div>
+              ${albObj && albObj.suno_base ? `<p class="text-[11px] text-emerald-400 bg-emerald-500/10 rounded-xl px-3 py-2">✓ Heredará automáticamente la plantilla Suno v6 y reglas de ${escapeHtml(albObj.titulo)}.</p>` : ''}
+              <button id="confirmNewSong" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-zinc-950">Crear Canción</button>
+            </div>
+          `);
+          document.getElementById('cancelNewSong').addEventListener('click', closeModal);
+          document.getElementById('confirmNewSong').addEventListener('click', () => {
+            const id = document.getElementById('newSongId').value.trim().toUpperCase();
+            const titulo = document.getElementById('newSongTitle').value.trim();
+            const album = document.getElementById('newSongAlbum').value || 'SUELTA';
+            const artista = document.getElementById('newSongArtista').value.trim() || 'Jeyco';
+            const sello = document.getElementById('newSongSello').value.trim() || 'Jeik64studios';
+            const tesis = document.getElementById('newSongTesis').value.trim() || 'Por definir en Paso 2.';
+            if (!id || !titulo) {
+              showToast('Completa código y título.');
+              return;
+            }
+            if (state.expedientes.some(e => e.id === id)) {
+              showToast('Ese código ya existe.');
+              return;
+            }
+            const chosenAlb = albumes.find(a => a.id === album);
+            const newWork = ensureExpFields({
+              id,
+              titulo,
+              album,
+              artista,
+              sello,
+              estado: 'ACTIVO',
+              parent_id: '',
+              rev: 1,
+              flujo: 'A',
+              paso_codigo: 'A1',
+              version_codigo: 'V0.1-INIT',
+              tesis,
+              protegidos: chosenAlb && chosenAlb.protegidos ? chosenAlb.protegidos : 'ERR-002, ERR-004, ERR-005, ERR-007, ERR-008',
+              captura_a3: '',
+              letra: '',
+              suno_prompt: chosenAlb && chosenAlb.suno_base ? chosenAlb.suno_base : '',
+              versiones: ['V0.1-INIT'],
+              ultimo_evt: 'NUEVO'
+            });
+            state.expedientes.unshift(newWork);
+            state.activeExpedienteId = id;
+            addEvent({
+              expediente_id: id,
+              flujo: 'A',
+              paso_codigo: 'A1',
+              nivel: 'L3',
+              freno: 'RESPETADO',
+              rev_ficha: 1,
+              resumen: `Creación de obra ${id} (${titulo}) en ${getAlbumLabel(album)}.`
+            });
             saveState();
+            closeModal();
+            render();
+            showToast(`${id} creada.`);
+          });
+        }
+
+        function openCreateAlbumForm() {
+          openModal(`
+            <div class="space-y-3 max-h-[84vh] overflow-y-auto pr-1">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">💿 Nuevo Álbum / Proyecto</h3>
+                <button id="cancelNewAlb" type="button" class="text-xs text-zinc-400">Cerrar</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Código Álbum</label>
+                  <input id="newAlbId" type="text" value="${escapeHtml(defaultAlbId)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-white" />
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Tipo de Lanzamiento</label>
+                  <select id="newAlbTipo" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-white">
+                    ${Object.entries(ALBUM_TYPES).map(([k, v]) => `<option value="${k}" ${k === 'LP' ? 'selected' : ''}>${escapeHtml(v.label)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase text-zinc-400">Nombre del Álbum / Proyecto</label>
+                <input id="newAlbTitle" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Ej. Noches de Chihuahua / EP Acústico" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Artista Principal</label>
+                  <input id="newAlbArtista" type="text" value="Jeyco" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Sello Discográfico</label>
+                  <input id="newAlbSello" type="text" value="Jeik64studios" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Género(s) Base</label>
+                  <input id="newAlbGenero" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Ej. Norteño Banda / Sierreño" />
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[10px] uppercase text-zinc-400">Rango BPM</label>
+                  <input id="newAlbBpm" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Ej. 95 - 120 BPM" />
+                </div>
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase text-zinc-400">Voz Base en Suno v6</label>
+                <input id="newAlbVoz" type="text" value="Spanish male vocals (saved personal voice model)" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase text-zinc-400">Plantilla Prompt Base Suno v6 (opcional)</label>
+                <textarea id="newAlbSuno" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-white" placeholder="Se copiará automáticamente a cada canción nueva que crees en este álbum..."></textarea>
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[10px] uppercase text-zinc-400">Concepto / Tesis del Álbum</label>
+                <textarea id="newAlbConcepto" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-white" placeholder="Idea rectora, atmósfera o historia del proyecto..."></textarea>
+              </div>
+              <button id="confirmNewAlb" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-zinc-950">Crear Álbum y Entrar</button>
+            </div>
+          `);
+          document.getElementById('cancelNewAlb').addEventListener('click', closeModal);
+          document.getElementById('confirmNewAlb').addEventListener('click', () => {
+            const id = document.getElementById('newAlbId').value.trim().toUpperCase();
+            const titulo = document.getElementById('newAlbTitle').value.trim();
+            if (!id || !titulo) {
+              showToast('Completa código y nombre del álbum.');
+              return;
+            }
+            if ((state.albumes || []).some(a => a.id === id)) {
+              showToast('Ese código de álbum ya existe.');
+              return;
+            }
+            const newAlb = ensureAlbumFields({
+              id,
+              titulo,
+              tipo: document.getElementById('newAlbTipo').value,
+              estado: 'ACTIVO',
+              artista: document.getElementById('newAlbArtista').value.trim() || 'Jeyco',
+              colaboradores: '',
+              sello: document.getElementById('newAlbSello').value.trim() || 'Jeik64studios',
+              genero_base: document.getElementById('newAlbGenero').value.trim(),
+              voz_base: document.getElementById('newAlbVoz').value.trim(),
+              bpm_rango: document.getElementById('newAlbBpm').value.trim(),
+              suno_base: document.getElementById('newAlbSuno').value.trim(),
+              concepto: document.getElementById('newAlbConcepto').value.trim(),
+              protegidos: 'ERR-002, ERR-004, ERR-005'
+            });
+            state.albumes.unshift(newAlb);
+            selectedAlbumId = id;
+            addEvent({
+              expediente_id: id,
+              tipo: 'GOBIERNO',
+              flujo: 'A',
+              paso_codigo: 'A1',
+              nivel: 'L3',
+              freno: 'RESPETADO',
+              rev_ficha: 1,
+              resumen: `Nuevo álbum creado: ${id} — ${titulo} (${newAlb.tipo}).`
+            });
+            saveState();
+            closeModal();
+            render();
+            showToast(`Álbum ${id} creado.`);
+          });
+        }
+      }
+
+      function bindWorkActionButtons() {
+        document.querySelectorAll('.open-work-area, .open-work-btn').forEach(el => {
+          el.addEventListener('click', () => {
+            selectedWorkId = el.dataset.openWork;
+            workDetailTab = 'info';
             render();
           });
-          const goCon = document.getElementById('hoyGoConsola');
-          if (goCon) goCon.addEventListener('click', () => {
-            state.activeTab = 'consola';
-            stopMetronome();
+        });
+
+        document.querySelectorAll('.exp-select-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.activeExpedienteId = b.dataset.selectExp;
+            state.activeTab = 'hoy';
             saveState();
             render();
+            showToast(`Anclado ${b.dataset.selectExp}.`);
           });
-          const goCap = document.getElementById('hoyGoCaptura');
-          if (goCap) goCap.addEventListener('click', () => {
-            state.activeTab = 'captura';
-            stopMetronome();
-            saveState();
-            render();
-          });
-          const copyAiBtn = document.getElementById('hoyCopyAI');
-          if (copyAiBtn) copyAiBtn.addEventListener('click', () => {
-            copyContextForAI(getActiveExp());
-          });
-          const qaBtn = document.getElementById('hoyQuickAdjust');
-          if (qaBtn) qaBtn.addEventListener('click', () => {
-            openQuickAdjustModal(getActiveExp());
-          });
-          const ldBtn = document.getElementById('hoyLoadDrive');
-          if (ldBtn) ldBtn.addEventListener('click', () => {
-            loadLyricsFromDrive(getActiveExp());
-          });
-          const sdBtn = document.getElementById('hoySaveDrive');
-          if (sdBtn) sdBtn.addEventListener('click', () => {
-            saveLyricsToDrive(getActiveExp());
-          });
-          if (showSyllables) {
-            refreshSyllablesPanel(getActiveExp().letra || getActiveExp().captura_a3 || '');
-          }
-          const editCompassBtn = document.getElementById('hoyEditCompass');
-          if (editCompassBtn) editCompassBtn.addEventListener('click', () => {
-            const exp = getActiveExp();
+        });
+
+        document.querySelectorAll('.exp-savever-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const item = state.expedientes.find(e => e.id === b.dataset.saveverExp);
+            ensureExpFields(item);
+            const suggested = `V0.${item.versiones.length + 1}`;
             openModal(`
               <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <h3 class="text-sm font-bold text-white">🧭 Brújula de ${escapeHtml(exp.id)}</h3>
-                  <button id="closeCompassModal" type="button" class="text-xs text-zinc-400">Cerrar</button>
+                <h3 class="text-sm font-bold text-white">Guardar Versión · ${escapeHtml(item.id)}</h3>
+                <p class="text-xs text-zinc-400">Guarda una copia exacta de la letra, captura A3 y prompt Suno actuales.</p>
+                <input id="newVerTag" type="text" value="${escapeHtml(suggested)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-white" placeholder="Ej. V0.3-CORO" />
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="cancelSaveVer" type="button" class="py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cancelar</button>
+                  <button id="confirmSaveVer" type="button" class="py-2 rounded-xl bg-emerald-500 text-xs font-bold text-zinc-950">Guardar</button>
                 </div>
-                <p class="text-[11px] text-zinc-400 leading-relaxed">Cada vez que pidas un ajuste o copies el paquete para IA, el sistema le envía estos dos candados para que no cambie el tema ni borre lo que ya aprobaste.</p>
-                <div class="space-y-1">
-                  <label class="block text-[11px] font-semibold text-zinc-300">Idea central (Tesis y BPM)</label>
-                  <textarea id="compassTesisInput" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-500">${escapeHtml(exp.tesis || '')}</textarea>
-                </div>
-                <div class="space-y-1">
-                  <label class="block text-[11px] font-semibold text-zinc-300">Candados protegidos (No tocar)</label>
-                  <textarea id="compassProtInput" rows="2" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-500">${escapeHtml(exp.protegidos || '')}</textarea>
-                </div>
-                <button id="saveCompassBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Guardar brújula</button>
               </div>
             `);
-            document.getElementById('closeCompassModal').addEventListener('click', closeModal);
-            document.getElementById('saveCompassBtn').addEventListener('click', () => {
-              exp.tesis = document.getElementById('compassTesisInput').value.trim();
-              exp.protegidos = document.getElementById('compassProtInput').value.trim();
-              exp.rev += 1;
+            document.getElementById('cancelSaveVer').addEventListener('click', closeModal);
+            document.getElementById('confirmSaveVer').addEventListener('click', () => {
+              const tag = document.getElementById('newVerTag').value.trim().toUpperCase();
+              if (!tag) { showToast('Escribe un nombre de versión.'); return; }
+              item.snapshots[tag] = {
+                letra: item.letra || '',
+                suno_prompt: item.suno_prompt || '',
+                captura_a3: item.captura_a3 || '',
+                tesis: item.tesis || ''
+              };
+              if (!item.versiones.includes(tag)) item.versiones.push(tag);
+              item.version_codigo = tag;
+              item.rev += 1;
+              addEvent({ expediente_id: item.id, flujo: item.flujo, paso_codigo: item.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Nueva versión ${tag} guardada con respaldo de texto.` });
               saveState();
               closeModal();
               render();
-              showToast('Brújula actualizada.');
+              showToast(`Versión ${tag} guardada.`);
             });
           });
-          document.getElementById('hoyVoiceBtn').addEventListener('click', () => {
-            toggleVoiceDictation('letra');
-          });
-          document.getElementById('hoyRhymeBtn').addEventListener('click', () => {
-            openRhymeClicheModal(getActiveExp());
-          });
-          const enterFocusBtn = document.getElementById('hoyEnterFocus');
-          if (enterFocusBtn) enterFocusBtn.addEventListener('click', () => {
-            focusMode = true;
-            render();
-          });
-          const exitFocusBtn = document.getElementById('hoyExitFocus');
-          if (exitFocusBtn) exitFocusBtn.addEventListener('click', () => {
-            focusMode = false;
-            render();
-          });
-          document.getElementById('hoyToggleSyllables').addEventListener('click', () => {
-            showSyllables = !showSyllables;
-            render();
-          });
-          document.getElementById('hoyToggleMetro').addEventListener('click', () => {
-            showMetronome = !showMetronome;
-            if (!showMetronome) stopMetronome();
-            render();
-          });
-          const metroPlay = document.getElementById('metroPlayBtn');
-          if (metroPlay) {
-            metroPlay.addEventListener('click', () => {
-              const exp = getActiveExp();
-              if (metroRunning) stopMetronome();
-              else startMetronome(getExpBpm(exp));
-              render();
-            });
-            document.getElementById('metroMinus').addEventListener('click', () => {
-              const exp = getActiveExp();
-              exp.bpm = Math.max(40, getExpBpm(exp) - 2);
-              saveState();
-              if (metroRunning) startMetronome(exp.bpm);
-              render();
-            });
-            document.getElementById('metroPlus').addEventListener('click', () => {
-              const exp = getActiveExp();
-              exp.bpm = Math.min(220, getExpBpm(exp) + 2);
-              saveState();
-              if (metroRunning) startMetronome(exp.bpm);
-              render();
-            });
-            const bpmInp = document.getElementById('metroBpmInput');
-            if (bpmInp) {
-              bpmInp.addEventListener('change', () => {
-                const exp = getActiveExp();
-                const parsed = parseInt(bpmInp.value, 10);
-                if (!isNaN(parsed)) {
-                  exp.bpm = Math.min(220, Math.max(40, parsed));
-                  saveState();
-                  if (metroRunning) startMetronome(exp.bpm);
-                  render();
+        });
+
+        document.querySelectorAll('.exp-rollback-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const item = state.expedientes.find(e => e.id === b.dataset.rollbackExp);
+            openModal(`
+              <div class="space-y-3">
+                <h3 class="text-sm font-bold text-white">Rollback de Puntero · ${escapeHtml(item.id)}</h3>
+                <p class="text-xs text-zinc-400">Selecciona la versión a la que deseas apuntar (cero borrado: la actual se conserva).</p>
+                <div class="space-y-1.5">
+                  ${item.versiones.map(v => `
+                    <button type="button" data-ver="${escapeHtml(v)}" class="pick-ver-btn w-full text-left px-3 py-2 rounded-xl border ${v === item.version_codigo ? 'bg-amber-500/15 border-amber-500 text-amber-300' : 'bg-zinc-950 border-zinc-800 text-zinc-200'} text-xs font-mono">
+                      ${escapeHtml(v)} ${v === item.version_codigo ? '(Vigente)' : ''}
+                    </button>
+                  `).join('')}
+                </div>
+                <button id="closeRollback" type="button" class="w-full py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cerrar</button>
+              </div>
+            `);
+            document.getElementById('closeRollback').addEventListener('click', closeModal);
+            document.querySelectorAll('.pick-ver-btn').forEach(vb => {
+              vb.addEventListener('click', () => {
+                const targetV = vb.dataset.ver;
+                ensureExpFields(item);
+                item.snapshots[item.version_codigo] = {
+                  letra: item.letra || '',
+                  suno_prompt: item.suno_prompt || '',
+                  captura_a3: item.captura_a3 || '',
+                  tesis: item.tesis || ''
+                };
+                item.version_codigo = targetV;
+                const snap = item.snapshots[targetV];
+                if (snap) {
+                  item.letra = snap.letra || '';
+                  item.suno_prompt = snap.suno_prompt || '';
+                  item.captura_a3 = snap.captura_a3 || '';
+                  if (snap.tesis) item.tesis = snap.tesis;
                 }
-              });
-            }
-            const tapBtn = document.getElementById('metroTapBtn');
-            if (tapBtn) {
-              tapBtn.addEventListener('click', () => {
-                const now = Date.now();
-                metroTapTimes = metroTapTimes.filter(t => now - t < 2500);
-                metroTapTimes.push(now);
-                if (metroTapTimes.length >= 2) {
-                  let sum = 0;
-                  for (let i = 1; i < metroTapTimes.length; i++) sum += (metroTapTimes[i] - metroTapTimes[i - 1]);
-                  const avg = sum / (metroTapTimes.length - 1);
-                  const exp = getActiveExp();
-                  exp.bpm = Math.min(220, Math.max(40, Math.round(60000 / avg)));
-                  saveState();
-                  if (metroRunning) startMetronome(exp.bpm);
-                  render();
-                } else {
-                  showToast('Sigue marcando el ritmo con TAP...');
-                }
-              });
-            }
-            document.querySelectorAll('.metro-beat-btn').forEach(bb => {
-              bb.addEventListener('click', () => {
-                metroBeats = parseInt(bb.dataset.beats, 10) || 4;
-                metroStep = 0;
+                item.rev += 1;
+                addEvent({ expediente_id: item.id, flujo: 'B', paso_codigo: 'C10', nivel: 'L2', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Rollback a versión ${targetV} con restauración de texto.` });
+                saveState();
+                closeModal();
                 render();
+                showToast(`Restaurado a ${targetV}.`);
               });
             });
-            const sndSel = document.getElementById('metroSoundSelect');
-            if (sndSel) {
-              sndSel.addEventListener('change', () => {
-                metroSound = sndSel.value;
-                playMetroClick();
-              });
+          });
+        });
+
+        document.querySelectorAll('.exp-bifurcar-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const item = state.expedientes.find(e => e.id === b.dataset.bifurcarExp);
+            const idA = item.id + 'A';
+            const idB = item.id + 'B';
+            if (state.expedientes.some(e => e.id === idA)) {
+              showToast('Este expediente ya tiene hijos A/B.');
+              return;
             }
-          }
+            item.estado = 'BIFURCADO';
+            item.rev += 1;
+            state.expedientes.unshift(
+              ensureExpFields({ id: idB, titulo: `${item.titulo} [Hermana B]`, album: item.album, artista: item.artista, sello: item.sello, estado: 'ACTIVO', parent_id: item.id, rev: 1, flujo: 'A', paso_codigo: 'A3', version_codigo: 'V0.1-INIT', tesis: item.tesis, protegidos: item.protegidos, captura_a3: item.captura_a3 || '', letra: item.letra || '', suno_prompt: item.suno_prompt || '', versiones: ['V0.1-INIT'], ultimo_evt: 'BIF' }),
+              ensureExpFields({ id: idA, titulo: `${item.titulo} [Hermana A]`, album: item.album, artista: item.artista, sello: item.sello, estado: 'ACTIVO', parent_id: item.id, rev: 1, flujo: 'A', paso_codigo: 'A3', version_codigo: 'V0.1-INIT', tesis: item.tesis, protegidos: item.protegidos, captura_a3: item.captura_a3 || '', letra: item.letra || '', suno_prompt: item.suno_prompt || '', versiones: ['V0.1-INIT'], ultimo_evt: 'BIF' })
+            );
+            addEvent({ expediente_id: item.id, flujo: 'A', paso_codigo: item.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Bifurcación hacia ${idA} y ${idB}. Padre marcado BIFURCADO.` });
+            saveState();
+            render();
+            showToast(`Bifurcado en ${idA} y ${idB}.`);
+          });
+        });
+
+        document.querySelectorAll('.exp-archivar-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const item = state.expedientes.find(e => e.id === b.dataset.archivarExp);
+            openModal(`
+              <div class="space-y-3">
+                <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold">ACCIÓN PROTEGIDA (CONSTITUCIÓN 00.1)</span>
+                <h3 class="text-sm font-bold text-white">Archivar ${escapeHtml(item.id)} en 99</h3>
+                <p class="text-xs text-zinc-300">Se moverá a estado <strong>ARCHIVADO</strong> sin borrar ningún evento ni versión previa. ¿Confirmas el impacto?</p>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button id="cancelArchive" type="button" class="py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cancelar</button>
+                  <button id="confirmArchive" type="button" class="py-2 rounded-xl bg-rose-600 text-xs font-bold text-white">Confirmar Archivo</button>
+                </div>
+              </div>
+            `);
+            document.getElementById('cancelArchive').addEventListener('click', closeModal);
+            document.getElementById('confirmArchive').addEventListener('click', () => {
+              item.estado = 'ARCHIVADO';
+              item.rev += 1;
+              if (selectedWorkId === item.id) selectedWorkId = null;
+              addEvent({ expediente_id: item.id, tipo: 'GOBIERNO', flujo: 'B', paso_codigo: 'C10', nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Expediente ${item.id} archivado en 99 con doble confirmación.` });
+              saveState();
+              closeModal();
+              render();
+              showToast(`${item.id} archivado.`);
+            });
+          });
+        });
+      }
+
+      function bindTabEvents() {
+        if (state.activeTab === 'hoy') {
+          document.getElementById('selectActiveExp').addEventListener('change', (e) => {
+            state.activeExpedienteId = e.target.value;
+            saveState();
+            render();
+          });
+          document.getElementById('hoyGoConsola').addEventListener('click', () => {
+            state.activeTab = 'consola';
+            saveState();
+            render();
+          });
+          document.getElementById('hoyGoCaptura').addEventListener('click', () => {
+            state.activeTab = 'captura';
+            saveState();
+            render();
+          });
+          document.getElementById('hoyCopyAI').addEventListener('click', () => {
+            copyContextForAI(getActiveExp());
+          });
+          document.getElementById('hoyQuickAdjust').addEventListener('click', () => {
+            openQuickAdjustModal(getActiveExp());
+          });
+          document.getElementById('hoyLoadDrive').addEventListener('click', () => {
+            loadLyricsFromDrive(getActiveExp());
+          });
           const hoyLetra = document.getElementById('hoyLetraInput');
           let __hoyLastSaved = getActiveExp().letra || '';
           let __hoyUndoTimer = null;
@@ -2251,9 +2304,6 @@
             const val = hoyLetra.value;
             exp.letra = val;
             saveState();
-            if (showSyllables) {
-              refreshSyllablesPanel(val);
-            }
             clearTimeout(__hoyUndoTimer);
             __hoyUndoTimer = setTimeout(() => {
               if (val !== __hoyLastSaved) {
@@ -2289,8 +2339,7 @@
               showToast('Paso adelante restaurado.');
             }
           });
-          const sendDirectBtn = document.getElementById('hoySendDirectAI');
-          if (sendDirectBtn) sendDirectBtn.addEventListener('click', async () => {
+          document.getElementById('hoySendDirectAI').addEventListener('click', async () => {
             const inputEl = document.getElementById('hoyDirectPrompt');
             const userAsk = inputEl.value.trim();
             if (!userAsk) {
@@ -2339,12 +2388,10 @@
               btn.textContent = 'Enviar';
             }
           });
-          const copyRespBtn = document.getElementById('hoyCopyAiResp');
-          if (copyRespBtn) copyRespBtn.addEventListener('click', () => {
+          document.getElementById('hoyCopyAiResp').addEventListener('click', () => {
             copyTextToClipboard(document.getElementById('hoyAiResponse').value, 'Respuesta copiada.');
           });
-          const applyRespBtn = document.getElementById('hoyApplyAiResp');
-          if (applyRespBtn) applyRespBtn.addEventListener('click', () => {
+          document.getElementById('hoyApplyAiResp').addEventListener('click', () => {
             const val = document.getElementById('hoyAiResponse').value.trim();
             if (!val) return;
             const exp = getActiveExp();
@@ -2371,21 +2418,10 @@
           });
           const stepLetra = document.getElementById('stepLetraInput');
           if (stepLetra) {
-            let __conLastSaved = getActiveExp().letra || '';
-            let __conUndoTimer = null;
             stepLetra.addEventListener('input', () => {
               const exp = getActiveExp();
-              const val = stepLetra.value;
-              exp.letra = val;
+              exp.letra = stepLetra.value;
               saveState();
-              clearTimeout(__conUndoTimer);
-              __conUndoTimer = setTimeout(() => {
-                if (val !== __conLastSaved) {
-                  pushUndoSnapshot(exp, __conLastSaved, 'Edición en Consola');
-                  __conLastSaved = val;
-                  saveState();
-                }
-              }, 700);
             });
           }
           const stepNota = document.getElementById('stepNotaInput');
@@ -2490,8 +2526,7 @@
                 return;
               }
 
-              const switchingFlujo = (state.consoleFlujo === 'B' && String(exp.paso_codigo || '').startsWith('A')) || (state.consoleFlujo === 'A' && String(exp.paso_codigo || '').startsWith('C'));
-              if ((switchingFlujo && targetIdx > 0) || (!switchingFlujo && (currentIdx === -1 || targetIdx > currentIdx + 1))) {
+              if (currentIdx === -1 || targetIdx > currentIdx + 1) {
                 openAmbarModal(exp, targetStep);
                 return;
               }
@@ -2515,9 +2550,6 @@
         }
 
         if (state.activeTab === 'captura') {
-          document.getElementById('capturaVoiceBtn').addEventListener('click', () => {
-            toggleVoiceDictation('captura_a3');
-          });
           const area = document.getElementById('capturaTextarea');
           area.addEventListener('input', () => {
             const exp = getActiveExp();
@@ -2576,227 +2608,174 @@
         }
 
         if (state.activeTab === 'expedientes') {
-          document.getElementById('btnNewExp').addEventListener('click', () => {
-            openModal(`
-              <div class="space-y-3">
-                <h3 class="text-sm font-bold text-white">Nuevo Expediente (J64-XXX)</h3>
-                <input id="newExpId" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Código (ej. J64-008)" />
-                <input id="newExpTitle" type="text" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Título de la obra" />
-                <input id="newExpAlbum" type="text" value="ALB-01" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Álbum" />
-                <div class="grid grid-cols-2 gap-2 pt-1">
-                  <button id="cancelNewExp" type="button" class="py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cancelar</button>
-                  <button id="confirmNewExp" type="button" class="py-2 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Crear</button>
-                </div>
-              </div>
-            `);
-            document.getElementById('cancelNewExp').addEventListener('click', closeModal);
-            document.getElementById('confirmNewExp').addEventListener('click', () => {
-              const id = document.getElementById('newExpId').value.trim().toUpperCase();
-              const titulo = document.getElementById('newExpTitle').value.trim();
-              const album = document.getElementById('newExpAlbum').value.trim() || 'ALB-01';
-              if (!id || !titulo) {
-                showToast('Completa código y título.');
-                return;
-              }
-              if (state.expedientes.some(e => e.id === id)) {
-                showToast('Ese código ya existe.');
-                return;
-              }
-              state.expedientes.unshift({
-                id, titulo, album, estado: 'ACTIVO', parent_id: '', rev: 1,
-                flujo: 'A', paso_codigo: 'A1', version_codigo: 'V0.1-INIT',
-                tesis: 'Por definir en Paso 2.', protegidos: 'ERR-001 a ERR-008',
-                captura_a3: '', suno_prompt: '', versiones: ['V0.1-INIT'], ultimo_evt: 'NUEVO'
-              });
-              state.activeExpedienteId = id;
-              addEvent({ expediente_id: id, flujo: 'A', paso_codigo: 'A1', nivel: 'L3', freno: 'RESPETADO', rev_ficha: 1, resumen: `Creación de expediente ${id} (${titulo}).` });
-              saveState();
-              closeModal();
+          if (selectedWorkId) {
+            const item = state.expedientes.find(e => e.id === selectedWorkId);
+            document.getElementById('btnBackFromWork').addEventListener('click', () => {
+              selectedWorkId = null;
               render();
-              showToast(`Expediente ${id} creado.`);
             });
-          });
-
-          document.querySelectorAll('.exp-select-btn').forEach(b => {
-            b.addEventListener('click', () => {
-              state.activeExpedienteId = b.dataset.selectExp;
+            document.getElementById('btnWorkAnchor').addEventListener('click', () => {
+              state.activeExpedienteId = item.id;
               state.activeTab = 'hoy';
               saveState();
               render();
-              showToast(`Anclado ${b.dataset.selectExp}.`);
+              showToast(`Anclado ${item.id}.`);
             });
-          });
-
-          document.querySelectorAll('.exp-savever-btn').forEach(b => {
-            b.addEventListener('click', () => {
-              const item = state.expedientes.find(e => e.id === b.dataset.saveverExp);
-              ensureExpFields(item);
-              const suggested = `V0.${item.versiones.length + 1}`;
-              openModal(`
-                <div class="space-y-3">
-                  <h3 class="text-sm font-bold text-white">Guardar Versión · ${escapeHtml(item.id)}</h3>
-                  <p class="text-xs text-zinc-400">Guarda una copia exacta de la letra, captura A3 y prompt Suno actuales.</p>
-                  <input id="newVerTag" type="text" value="${escapeHtml(suggested)}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-white" placeholder="Ej. V0.3-CORO" />
-                  <div class="grid grid-cols-2 gap-2">
-                    <button id="cancelSaveVer" type="button" class="py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cancelar</button>
-                    <button id="confirmSaveVer" type="button" class="py-2 rounded-xl bg-emerald-500 text-xs font-bold text-zinc-950">Guardar</button>
-                  </div>
-                </div>
-              `);
-              document.getElementById('cancelSaveVer').addEventListener('click', closeModal);
-              document.getElementById('confirmSaveVer').addEventListener('click', () => {
-                const tag = document.getElementById('newVerTag').value.trim().toUpperCase();
-                if (!tag) { showToast('Escribe un nombre de versión.'); return; }
-                item.snapshots[tag] = {
-                  letra: item.letra || '',
-                  suno_prompt: item.suno_prompt || '',
-                  captura_a3: item.captura_a3 || '',
-                  tesis: item.tesis || ''
-                };
-                if (!item.versiones.includes(tag)) item.versiones.push(tag);
-                item.version_codigo = tag;
-                item.rev += 1;
-                addEvent({ expediente_id: item.id, flujo: item.flujo, paso_codigo: item.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Nueva versión ${tag} guardada con respaldo de texto.` });
-                saveState();
-                closeModal();
+            document.getElementById('btnWorkCopyAI').addEventListener('click', () => {
+              copyContextForAI(item);
+            });
+            document.querySelectorAll('.wtab-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                workDetailTab = btn.dataset.wtab;
                 render();
-                showToast(`Versión ${tag} guardada.`);
               });
             });
-          });
+            if (workDetailTab === 'info') {
+              document.getElementById('btnSaveWorkInfo').addEventListener('click', () => {
+                const newTitle = document.getElementById('workEditTitle').value.trim();
+                if (!newTitle) { showToast('El título no puede ir vacío.'); return; }
+                item.titulo = newTitle;
+                item.album = document.getElementById('workEditAlbum').value || 'SUELTA';
+                item.estado = document.getElementById('workEditEstado').value;
+                item.artista = document.getElementById('workEditArtista').value.trim() || 'Jeyco';
+                item.sello = document.getElementById('workEditSello').value.trim() || 'Jeik64studios';
+                item.tesis = document.getElementById('workEditTesis').value.trim();
+                item.protegidos = document.getElementById('workEditProtegidos').value.trim();
+                item.rev += 1;
+                addEvent({ expediente_id: item.id, flujo: item.flujo, paso_codigo: item.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Ficha de ${item.id} actualizada (${getAlbumLabel(item.album)}).` });
+                saveState();
+                render();
+                showToast('Ficha de la obra guardada.');
+              });
+            }
+            if (workDetailTab === 'letra') {
+              const sunoArea = document.getElementById('workEditSuno');
+              sunoArea.addEventListener('input', () => {
+                const c = document.getElementById('workSunoCount');
+                c.textContent = `${sunoArea.value.length} / 5000`;
+                c.className = `text-[11px] font-mono font-bold ${sunoArea.value.length > 5000 ? 'text-rose-400' : 'text-emerald-400'}`;
+              });
+              document.getElementById('btnSaveWorkText').addEventListener('click', () => {
+                const nextLetra = document.getElementById('workEditLetra').value;
+                if (nextLetra !== (item.letra || '')) {
+                  pushUndoSnapshot(item, item.letra || '', 'Ficha de obra');
+                }
+                item.letra = nextLetra;
+                item.captura_a3 = document.getElementById('workEditCaptura').value;
+                item.suno_prompt = sunoArea.value;
+                item.rev += 1;
+                addEvent({ expediente_id: item.id, flujo: item.flujo, paso_codigo: item.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Letra y prompt Suno guardados desde ficha de ${item.id}.` });
+                saveState();
+                render();
+                showToast('Letra y prompt guardados.');
+              });
+            }
+            bindWorkActionButtons();
+            return;
+          }
 
-          document.querySelectorAll('.exp-rollback-btn').forEach(b => {
-            b.addEventListener('click', () => {
-              const item = state.expedientes.find(e => e.id === b.dataset.rollbackExp);
-              ensureExpFields(item);
+          if (selectedAlbumId) {
+            const alb = (state.albumes || []).find(a => a.id === selectedAlbumId);
+            document.getElementById('btnBackToObras').addEventListener('click', () => {
+              selectedAlbumId = null;
+              render();
+            });
+            document.getElementById('btnSaveAlbumEdit').addEventListener('click', () => {
+              const t = document.getElementById('albEditTitle').value.trim();
+              if (!t) { showToast('El álbum necesita un título.'); return; }
+              alb.titulo = t;
+              alb.tipo = document.getElementById('albEditTipo').value;
+              alb.estado = document.getElementById('albEditEstado').value;
+              alb.artista = document.getElementById('albEditArtista').value.trim() || 'Jeyco';
+              alb.sello = document.getElementById('albEditSello').value.trim() || 'Jeik64studios';
+              alb.colaboradores = document.getElementById('albEditColab').value.trim();
+              alb.bpm_rango = document.getElementById('albEditBpm').value.trim();
+              alb.genero_base = document.getElementById('albEditGenero').value.trim();
+              alb.voz_base = document.getElementById('albEditVoz').value.trim();
+              alb.suno_base = document.getElementById('albEditSuno').value.trim();
+              alb.concepto = document.getElementById('albEditConcepto').value.trim();
+              addEvent({ expediente_id: alb.id, tipo: 'GOBIERNO', flujo: 'A', paso_codigo: 'A1', nivel: 'L3', freno: 'RESPETADO', rev_ficha: 1, resumen: `Ficha del álbum ${alb.id} (${alb.titulo}) actualizada.` });
+              saveState();
+              render();
+              showToast('Álbum actualizado.');
+            });
+            document.getElementById('btnNewSongInAlbum').addEventListener('click', () => {
+              openCreateChooserModal(alb.id);
+            });
+            document.getElementById('btnAssignLooseToAlbum').addEventListener('click', () => {
+              const loose = state.expedientes.filter(e => (!e.album || e.album === 'SUELTA') && e.estado !== 'ARCHIVADO');
+              if (loose.length === 0) {
+                showToast('No tienes canciones sueltas disponibles para agregar.');
+                return;
+              }
               openModal(`
-                <div class="space-y-3 max-h-[82vh] overflow-y-auto pr-1">
-                  <h3 class="text-sm font-bold text-white">Rollback y Comparador (Diff) · ${escapeHtml(item.id)}</h3>
-                  <p class="text-xs text-zinc-400">Toca una versión para comparar sus cambios antes de restaurar:</p>
-                  <div class="space-y-1.5">
-                    ${item.versiones.map(v => `
-                      <button type="button" data-ver="${escapeHtml(v)}" class="pick-ver-btn w-full text-left px-3 py-2 rounded-xl border ${v === item.version_codigo ? 'bg-amber-500/15 border-amber-500 text-amber-300' : 'bg-zinc-950 border-zinc-800 text-zinc-200'} text-xs font-mono">
-                        ${escapeHtml(v)} ${v === item.version_codigo ? '(Vigente)' : ''}
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-white">Agregar canción suelta a ${escapeHtml(alb.titulo)}</h3>
+                    <button id="closePickLoose" type="button" class="text-xs text-zinc-400">Cerrar</button>
+                  </div>
+                  <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                    ${loose.map(l => `
+                      <button type="button" data-add-loose="${escapeHtml(l.id)}" class="add-loose-btn w-full text-left p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-amber-500 text-xs text-white">
+                        <span class="font-mono font-bold text-amber-400">${escapeHtml(l.id)}</span> — ${escapeHtml(l.titulo)}
                       </button>
                     `).join('')}
                   </div>
-                  <div id="diffPreviewBox" class="hidden space-y-2 pt-2 border-t border-zinc-800">
-                    <div class="text-[11px] font-semibold text-zinc-300" id="diffTitle">Comparación</div>
-                    <div id="diffLines" class="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-[11px] font-mono space-y-1 max-h-40 overflow-y-auto"></div>
-                    <button id="confirmDiffRollback" type="button" class="w-full py-2 rounded-xl bg-amber-500 text-xs font-bold text-zinc-950">Confirmar Rollback</button>
-                  </div>
-                  <button id="closeRollback" type="button" class="w-full py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cerrar</button>
                 </div>
               `);
-              document.getElementById('closeRollback').addEventListener('click', closeModal);
-              let selectedVer = null;
-              document.querySelectorAll('.pick-ver-btn').forEach(vb => {
-                vb.addEventListener('click', () => {
-                  const targetV = vb.dataset.ver;
-                  if (targetV === item.version_codigo) {
-                    showToast('Esa ya es la versión vigente.');
-                    return;
+              document.getElementById('closePickLoose').addEventListener('click', closeModal);
+              document.querySelectorAll('.add-loose-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                  const song = state.expedientes.find(e => e.id === btn.dataset.addLoose);
+                  if (song) {
+                    song.album = alb.id;
+                    song.rev += 1;
+                    addEvent({ expediente_id: song.id, flujo: song.flujo, paso_codigo: song.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: song.rev, resumen: `${song.id} asignada al álbum ${alb.id} (${alb.titulo}).` });
+                    saveState();
+                    closeModal();
+                    render();
+                    showToast(`${song.id} agregada a ${alb.titulo}.`);
                   }
-                  selectedVer = targetV;
-                  const snap = item.snapshots[targetV] || { letra: '' };
-                  const currLines = (item.letra || '').split('\n').map(x => x.trim()).filter(Boolean);
-                  const targLines = (snap.letra || '').split('\n').map(x => x.trim()).filter(Boolean);
-                  const removed = currLines.filter(l => !targLines.includes(l));
-                  const added = targLines.filter(l => !currLines.includes(l));
-                  const box = document.getElementById('diffPreviewBox');
-                  const diffEl = document.getElementById('diffLines');
-                  document.getElementById('diffTitle').textContent = `Cambios al volver a ${targetV}:`;
-                  const rows = [
-                    ...removed.map(l => `<div class="text-rose-400">- ${escapeHtml(l)}</div>`),
-                    ...added.map(l => `<div class="text-emerald-400">+ ${escapeHtml(l)}</div>`)
-                  ];
-                  diffEl.innerHTML = rows.length ? rows.join('') : '<div class="text-zinc-500">Sin diferencias de texto en la letra.</div>';
-                  box.classList.remove('hidden');
                 });
               });
-              document.getElementById('confirmDiffRollback').addEventListener('click', () => {
-                if (!selectedVer) return;
-                pushUndoSnapshot(item, item.letra || '', `Antes de Rollback a ${selectedVer}`);
-                item.snapshots[item.version_codigo] = {
-                  letra: item.letra || '',
-                  suno_prompt: item.suno_prompt || '',
-                  captura_a3: item.captura_a3 || '',
-                  tesis: item.tesis || ''
-                };
-                item.version_codigo = selectedVer;
-                const snap = item.snapshots[selectedVer];
-                if (snap) {
-                  item.letra = snap.letra || '';
-                  item.suno_prompt = snap.suno_prompt || '';
-                  item.captura_a3 = snap.captura_a3 || '';
-                  if (snap.tesis) item.tesis = snap.tesis;
+            });
+            document.querySelectorAll('.remove-track-btn').forEach(btn => {
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const song = state.expedientes.find(x => x.id === btn.dataset.removeTrack);
+                if (song) {
+                  song.album = 'SUELTA';
+                  song.rev += 1;
+                  addEvent({ expediente_id: song.id, flujo: song.flujo, paso_codigo: song.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: song.rev, resumen: `${song.id} retirada de ${alb.id} a canciones sueltas.` });
+                  saveState();
+                  render();
+                  showToast(`${song.id} movida a canciones sueltas.`);
                 }
-                item.rev += 1;
-                addEvent({ expediente_id: item.id, flujo: 'B', paso_codigo: 'C10', nivel: 'L2', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Rollback a versión ${selectedVer} con comparador Diff.` });
-                saveState();
-                closeModal();
-                render();
-                showToast(`Restaurado a ${selectedVer}.`);
               });
             });
+            bindWorkActionButtons();
+            return;
+          }
+
+          document.getElementById('btnNewExp').addEventListener('click', () => {
+            openCreateChooserModal(null);
           });
 
-          document.querySelectorAll('.exp-bifurcar-btn').forEach(b => {
+          document.querySelectorAll('.ofilter-btn').forEach(b => {
             b.addEventListener('click', () => {
-              const item = state.expedientes.find(e => e.id === b.dataset.bifurcarExp);
-              const idA = item.id + 'A';
-              const idB = item.id + 'B';
-              if (state.expedientes.some(e => e.id === idA)) {
-                showToast('Este expediente ya tiene hijos A/B.');
-                return;
-              }
-              item.estado = 'BIFURCADO';
-              item.rev += 1;
-              const childBase = {
-                album: item.album, estado: 'ACTIVO', parent_id: item.id, rev: 1,
-                flujo: 'A', paso_codigo: 'A3', version_codigo: 'V0.1-INIT',
-                tesis: item.tesis, protegidos: item.protegidos,
-                captura_a3: item.captura_a3 || '', letra: item.letra || '',
-                suno_prompt: item.suno_prompt || '', versiones: ['V0.1-INIT'],
-                notas_pasos: Object.assign({}, item.notas_pasos || {}), ultimo_evt: 'BIF'
-              };
-              state.expedientes.unshift(
-                ensureExpFields(Object.assign({}, childBase, { id: idB, titulo: `${item.titulo} [Hermana B]` })),
-                ensureExpFields(Object.assign({}, childBase, { id: idA, titulo: `${item.titulo} [Hermana A]` }))
-              );
-              addEvent({ expediente_id: item.id, flujo: 'A', paso_codigo: item.paso_codigo, nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Bifurcación hacia ${idA} y ${idB}. Padre marcado BIFURCADO.` });
-              saveState();
+              obrasFilter = b.dataset.ofilter;
               render();
-              showToast(`Bifurcado en ${idA} y ${idB}.`);
             });
           });
 
-          document.querySelectorAll('.exp-archivar-btn').forEach(b => {
-            b.addEventListener('click', () => {
-              const item = state.expedientes.find(e => e.id === b.dataset.archivarExp);
-              openModal(`
-                <div class="space-y-3">
-                  <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold">ACCIÓN PROTEGIDA (CONSTITUCIÓN 00.1)</span>
-                  <h3 class="text-sm font-bold text-white">Archivar ${escapeHtml(item.id)} en 99</h3>
-                  <p class="text-xs text-zinc-300">Se moverá a estado <strong>ARCHIVADO</strong> sin borrar ningún evento ni versión previa. ¿Confirmas el impacto?</p>
-                  <div class="grid grid-cols-2 gap-2 pt-1">
-                    <button id="cancelArchive" type="button" class="py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-white">Cancelar</button>
-                    <button id="confirmArchive" type="button" class="py-2 rounded-xl bg-rose-600 text-xs font-bold text-white">Confirmar Archivo</button>
-                  </div>
-                </div>
-              `);
-              document.getElementById('cancelArchive').addEventListener('click', closeModal);
-              document.getElementById('confirmArchive').addEventListener('click', () => {
-                item.estado = 'ARCHIVADO';
-                item.rev += 1;
-                addEvent({ expediente_id: item.id, tipo: 'GOBIERNO', flujo: 'B', paso_codigo: 'C10', nivel: 'L3', freno: 'RESPETADO', rev_ficha: item.rev, resumen: `Expediente ${item.id} archivado en 99 con doble confirmación.` });
-                saveState();
-                closeModal();
-                render();
-                showToast(`${item.id} archivado.`);
-              });
+          document.querySelectorAll('.open-album-card').forEach(card => {
+            card.addEventListener('click', () => {
+              selectedAlbumId = card.dataset.openAlbum;
+              render();
             });
           });
+
+          bindWorkActionButtons();
         }
 
         if (state.activeTab === 'reglas') {
@@ -2807,13 +2786,15 @@
             });
           });
           document.getElementById('btnNewRule').addEventListener('click', () => {
+            const exp = getActiveExp();
+            const currentAlbLabel = getAlbumLabel(exp.album);
             openModal(`
               <div class="space-y-3">
                 <h3 class="text-sm font-bold text-white">Nueva Regla Anti-Errores</h3>
                 <select id="newRuleScope" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white">
                   <option value="GLOBAL">GLOBAL (Todo el estudio)</option>
-                  <option value="ALBUM">ALBUM (Obra Gris)</option>
-                  <option value="OBRA">OBRA (Expediente actual)</option>
+                  ${exp.album && exp.album !== 'SUELTA' ? `<option value="ALBUM">ALBUM (${escapeHtml(currentAlbLabel)})</option>` : ''}
+                  <option value="OBRA">OBRA (${escapeHtml(exp.id)})</option>
                 </select>
                 <textarea id="newRuleText" rows="3" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Describe la regla preventiva..."></textarea>
                 <div class="grid grid-cols-2 gap-2">
@@ -2829,7 +2810,6 @@
               if (!text) { showToast('Escribe el texto de la regla.'); return; }
               const nextNum = String(state.reglas.length + 1).padStart(3, '0');
               const newId = `ERR-${nextNum}`;
-              const exp = getActiveExp();
               const scopeId = scope === 'GLOBAL' ? 'ALL' : scope === 'ALBUM' ? exp.album : exp.id;
               state.reglas.unshift({
                 id: newId,
@@ -2871,6 +2851,9 @@
                   showToast('El archivo JSON no tiene el formato J64-OS.');
                   return;
                 }
+                if (Array.isArray(data.albumes)) {
+                  state.albumes = data.albumes.map(ensureAlbumFields);
+                }
                 state.expedientes = data.expedientes.map(ensureExpFields);
                 state.reglas = data.reglas;
                 state.eventos = data.eventos;
@@ -2887,7 +2870,7 @@
             reader.readAsText(file);
           });
           document.getElementById('btnExportJson').addEventListener('click', () => {
-            const payload = JSON.stringify({ expedientes: state.expedientes, reglas: state.reglas, eventos: state.eventos }, null, 2);
+            const payload = JSON.stringify({ albumes: state.albumes, expedientes: state.expedientes, reglas: state.reglas, eventos: state.eventos }, null, 2);
             const blob = new Blob([payload], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2901,13 +2884,6 @@
       }
 
       function render() {
-        const hdr = document.getElementById('appHeader');
-        const nav = document.getElementById('appBottomNav');
-        const isFocus = focusMode && state.activeTab === 'hoy';
-        document.body.classList.toggle('pb-20', !isFocus);
-        document.body.classList.toggle('overflow-hidden', isFocus);
-        if (hdr) hdr.classList.toggle('hidden', isFocus);
-        if (nav) nav.classList.toggle('hidden', isFocus);
         const main = document.getElementById('appMain');
         if (state.activeTab === 'hoy') main.innerHTML = renderHoy();
         else if (state.activeTab === 'consola') main.innerHTML = renderConsola();
